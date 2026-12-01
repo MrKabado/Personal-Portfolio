@@ -23,7 +23,7 @@ export default function Footer() {
   ];
 
   return (
-    <div className="px-4 sm:px-6 md:px-16 lg:px-34">
+    <footer className="border-t border-gray-200 px-4 dark:border-[#30363d] sm:px-6 md:px-16 lg:px-34">
       <div className="py-8 sm:py-10 md:py-12 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 md:gap-16 items-start mx-auto">
         <div className="flex flex-col gap-1">
           <h2 className="font-semibold text-[16px] sm:text-[17px] md:text-[19px] text-gray-900 mb-1 sm:mb-2 dark:text-gray-300">
@@ -33,7 +33,7 @@ export default function Footer() {
             Aspiring Web Developer
           </p>
           <p className="text-gray-700 text-xs sm:text-sm flex items-center gap-1 dark:text-gray-400">
-            <MapPin className="w-3 sm:w-4 text-green-800" />
+            <MapPin className="w-3 sm:w-4 text-green-800 dark:text-green-400" />
             Cebu, Philippines
           </p>
         </div>
@@ -92,6 +92,6 @@ export default function Footer() {
           © 2026 Jerson Jay Bonghanoy. All rights reserved.
         </h1>
       </div>
-    </div>
+    </footer>
   );
 }

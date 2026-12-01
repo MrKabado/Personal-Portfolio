@@ -1,79 +1,73 @@
 "use client";
-import { useState, useEffect } from "react";
+
+import { useContext, useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Github, KeyRound, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { useRouter } from "next/navigation";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { DataContext } from "@/context/DataContext";
+import { isAxiosError } from "axios";
 
-export default function Code() {
+export default function AdminLoginPage() {
   const router = useRouter();
+  const context = useContext(DataContext);
   const [secretKey, setSecretKey] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const verifyAdmin = async () => {
-      const response = await api.get('/api/verify-admin');
+    api.get("/api/verify-admin")
+      .then((response) => {
+        if (response.data.authorized) router.replace("/admin/dashboard");
+      })
+      .catch(() => undefined);
+  }, [router]);
 
-      if (response.data.authorized) {
-        toast.success("Redirecting to admin dashboard...");
-        router.push('/admin/dashboard')
-      }
-    }
-
-    verifyAdmin();
-  }, []);
-
-  const verifySecretKey = async (e: any) => {
-    e.preventDefault();
-
-    if (!secretKey || secretKey == null) {
-      return toast.error("Please input the required fields.");
-    }
-
-    try {
-      const response = await api.post('/api/admin/login', {secretKey});
-      if (response.data.success) {
-        localStorage.setItem("isAdminLoggedIn", "true");
-        toast.success(response.data.message);
-        router.push('/admin/dashboard');
-      }
-
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || error.message || "Login Error");
-      console.log("Erorr in verifying secret key" + error);
+  const verifySecretKey = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!secretKey.trim()) {
+      toast.error("Enter your access key to continue.");
       return;
     }
 
-  }
+    setSubmitting(true);
+    try {
+      const response = await api.post("/api/admin/login", { secretKey });
+      if (response.data.success) {
+        localStorage.setItem("isAdminLoggedIn", "true");
+        await context?.refreshData();
+        toast.success(response.data.message);
+        router.push("/admin/dashboard");
+      }
+    } catch (error: unknown) {
+      toast.error(isAxiosError<{ message?: string }>(error) ? error.response?.data?.message || "Unable to sign in." : "Unable to sign in.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
-    <div className="default-div h-screen flex justify-center items-center">
-      <form onSubmit={verifySecretKey}
-      className=" w-100 p-10 flex flex-col space-y-6 
-      shadow-[0_0_2px_rgba(0,0,0,0.3)] rounded-lg hover:shadow-[0_0_10px_rgba(0,0,0,0.3)]
-      transition-all duration-200 cursor-default">
-        <div className="text-center mb-10">
-          <h1 className="font-bold text-2xl">Admin Login</h1>
-          <p className="text-gray-600 text-sm">
-            Enter Your Access Key to Proceed
-          </p>
+    <main className="admin-shell flex min-h-screen items-center justify-center px-4 py-10">
+      <form onSubmit={verifySecretKey} className="w-full max-w-[360px]">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-[#1f2328] text-white dark:bg-white dark:text-[#0d1117]"><Github className="size-7" /></div>
+          <h1 className="text-2xl font-light">Sign in to Portfolio Admin</h1>
+          <p className="mt-2 text-sm text-[#656d76] dark:text-[#8b949e]">Use your administrator access key.</p>
         </div>
-
-        <div className="flex flex-col gap-1 w-full">
-          <label htmlFor="secretKey" className="text-sm font-medium text-gray-800">
-            Secret access key
-          </label>
-          <input
-            type="password"
-            id="secretKey"
-            className="shadow-[0_0_2px_rgba(0,0,0,0.3)] p-2 rounded-md text-center"
-            value={secretKey}
-            onChange={(e) => setSecretKey(e.target.value)}
-          />
+        <div className="rounded-md border border-[#d1d9e0] bg-white p-4 dark:border-[#30363d] dark:bg-[#161b22]">
+          <label htmlFor="secretKey" className="mb-2 block text-sm font-medium">Access key</label>
+          <div className="relative">
+            <KeyRound className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#656d76] dark:text-[#8b949e]" />
+            <Input autoFocus id="secretKey" type="password" autoComplete="current-password" value={secretKey} onChange={(event) => setSecretKey(event.target.value)} className="pl-9" />
+          </div>
+          <Button type="submit" disabled={submitting} className="mt-4 w-full bg-[#1f883d] text-white hover:bg-[#1a7f37]">
+            {submitting && <LoaderCircle className="size-4 animate-spin" />}
+            {submitting ? "Signing in..." : "Sign in"}
+          </Button>
         </div>
-
-        <button type="submit" className="border py-2 rounded-md bg-[#222222] hover:bg-[#333333] cursor-pointer transition duration-100 ease-in-out text-gray-200 font-medium">
-          Submit
-        </button>
+        <p className="mt-5 text-center text-xs text-[#656d76] dark:text-[#8b949e]">Protected area · Authorized administrators only</p>
       </form>
-    </div>
+    </main>
   );
 }

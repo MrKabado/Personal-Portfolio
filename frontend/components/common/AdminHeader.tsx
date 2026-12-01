@@ -1,130 +1,49 @@
 "use client";
-import { useState, useEffect } from "react";
-import { ModeToggle } from "./ThemeToggle";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
+import { ExternalLink, Menu } from "lucide-react";
+import { ModeToggle } from "./ThemeToggle";
 import { Button } from "../ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
-import api from "@/lib/api";
-import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 
-export default function AdminHeader() {
-  const [openNav, setOpenNav] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const [lastScrollY, setLastScrollY] = useState(0);
+const navItems = [
+  { name: "Dashboard", href: "/admin/dashboard" },
+  { name: "Projects", href: "/admin/projects" },
+  { name: "Messages", href: "/admin/messages" },
+  { name: "Activity", href: "/admin/recentTask" },
+];
 
-  const router = useRouter();
-
-  const navItems = [
-    { name: "Dashboard", link: "dashboard" },
-    { name: "Recent Tasks", link: "recentTask" },
-    { name: "Projects", link: "projects" },
-    { name: "Contacts/Messages", link: "messages" },
-  ];
-
-  // 🔥 Hide / Show on scroll
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      if (currentScrollY > lastScrollY && currentScrollY > 80) {
-        setHidden(true);
-      } else {
-        setHidden(false);
-      }
-      setLastScrollY(currentScrollY);
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [lastScrollY]);
-
-    const logoutBtnSideBar = async () => {
-    try {
-      const response = await api.post('/api/admin/logout');
-
-      if (response.data.success) {
-        localStorage.removeItem("isAdminLoggedIn");
-        toast.success("Logout successfully");
-        router.push('/');
-      }
-
-    } catch (error) {
-      toast.error("Error in logouting admin");
-      console.log(error);
-      return;
-    }
-  }
+export default function AdminHeader({ onLogout }: { onLogout: () => void }) {
+  const pathname = usePathname();
 
   return (
-    <header
-      className={`
-    fixed top-0 left-0 w-full z-50
-    px-3 md:px-10 py-3
-    shadow-md bg-white/50 backdrop-blur-lg
-    transition-transform duration-300 ease-in-out
-    ${hidden ? "-translate-y-full" : "translate-y-0"}
-    dark:bg-[#333333]/90 dark:shadow-lg
-  `}
-    >
-      <div className="flex items-center justify-between">
-        {/* Logo / Name */}
-        <div className="flex flex-col leading-tight">
-          <h1 className="font-semibold text-sm sm:text-base md:text-lg text-gray-700 dark:text-gray-100">
-            Jerson Jay Bonghanoy
-          </h1>
-          <h1 className="text-gray-500 text-xs sm:text-sm dark:text-gray-400">
-            Aspiring Dev
-          </h1>
+    <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#d1d9e0] bg-[#f6f8fa]/95 px-4 backdrop-blur dark:border-[#30363d] dark:bg-[#0d1117]/95 sm:px-6">
+      <div className="flex items-center">
+        <div className="leading-tight">
+          <Link href="/admin/dashboard" className="text-sm font-semibold text-[#1f2328] hover:text-[#0969da] dark:text-[#e6edf3] dark:hover:text-[#58a6ff]">Portfolio Admin</Link>
+          <p className="text-xs text-[#656d76] dark:text-[#8b949e]">Manage your portfolio</p>
         </div>
+      </div>
 
-        {/* Right Side */}
-        <nav className="flex items-center gap-2 sm:gap-4">
-          {/* Hide on small screens */}
-          <h1 className="hidden sm:block font-medium text-sm md:text-md text-gray-700 dark:text-gray-200">
-            Admin Page
-          </h1>
-
-          <ModeToggle />
-
-          {/* Mobile Menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger className="lg:hidden p-2 rounded-md hover:bg-gray-100 transition">
-              <Menu size={20} />
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent
-              align="end"
-              className="lg:hidden w-48 shadow-md bg-white/50 backdrop-blur-lg border-0"
-            >
-              {navItems.map((item, i) => (
-                <div key={i}>
-                  <Link href={`/admin/${item.link}`}>
-                    <DropdownMenuItem className="cursor-pointer">
-                      {item.name}
-                    </DropdownMenuItem>
-                  </Link>
-                  <DropdownMenuSeparator />
-                </div>
-              ))}
-
-              <DropdownMenuItem 
-                onClick={logoutBtnSideBar}
-                className="text-red-600 font-medium"
-              >
-                Logout
+      <div className="flex items-center gap-2">
+        <span className="hidden text-sm text-[#656d76] dark:text-[#8b949e] sm:block">Signed in as <strong className="font-medium text-[#1f2328] dark:text-[#e6edf3]">Admin</strong></span>
+        <ModeToggle />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" className="lg:hidden" aria-label="Open admin navigation"><Menu className="size-4" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            {navItems.map((item) => (
+              <DropdownMenuItem key={item.href} asChild>
+                <Link href={item.href} className={pathname === item.href ? "font-semibold text-[#0969da] dark:text-[#58a6ff]" : ""}>{item.name}</Link>
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </nav>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild><Link href="/" target="_blank">View public site <ExternalLink className="ml-auto size-3.5" /></Link></DropdownMenuItem>
+            <DropdownMenuItem onClick={onLogout} className="text-[#cf222e] focus:text-[#cf222e] dark:text-[#f85149]">Sign out</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import api from "@/lib/api";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { useContext } from "react";
+import { DataContext } from "@/context/DataContext";
 
 export default function AdminLayout({
   children,
@@ -14,6 +16,7 @@ export default function AdminLayout({
   const pathname = usePathname();
   const isLoginPage = pathname === "/admin";
   const router = useRouter();
+  const context = useContext(DataContext);
 
   const logoutBtnSideBar = async () => {
     try {
@@ -21,6 +24,7 @@ export default function AdminLayout({
 
       if (response.data.success) {
         localStorage.removeItem("isAdminLoggedIn");
+        await context?.refreshData();
         toast.success("Logout successfully");
         router.push('/');
       }
@@ -34,10 +38,10 @@ export default function AdminLayout({
 
   return (
     <>
-      {!isLoginPage && <AdminHeader />}
-      <div className="flex">
-        {!isLoginPage && <AdminSidebar logoutBtnSideBar={logoutBtnSideBar}/>}
-        <main className={isLoginPage ? "w-full" : "pt-20 w-full"}>
+      {!isLoginPage && <AdminHeader onLogout={logoutBtnSideBar} />}
+      <div className={isLoginPage ? "" : "admin-shell flex min-h-[calc(100vh-4rem)]"}>
+        {!isLoginPage && <AdminSidebar onLogout={logoutBtnSideBar} />}
+        <main className={isLoginPage ? "w-full" : "min-w-0 flex-1"}>
           {children}
         </main>
       </div>

@@ -14,16 +14,25 @@ interface Project {
 }
 
 interface Message {
+  id?: number;
   fname: string;
   lname: string;
   email: string;
   message: string;
+  created_at?: string;
+}
+
+interface ActivityLog {
+  id?: number;
+  action_type: string;
+  description: string;
+  created_at?: string;
 }
 
 interface DataContextType {
   projects: Project[];
   messages: Message[];
-  recentTasks: any;
+  recentTasks: ActivityLog[];
   loading: boolean;
   refreshData: () => void;
 }
@@ -35,7 +44,7 @@ export const DataContext = createContext<DataContextType | undefined>(
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [recentTasks, setRecentTasks] = useState<any[]>([]);
+  const [recentTasks, setRecentTasks] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   const fetchData = async () => {
@@ -56,9 +65,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       if (isAdmin) {
         const messageRes = await api.get("/api/admin/messages");
         const recentTaskRes = await api.get("/api/admin/recent-tasks");
+        const projectRes = await api.get("/api/admin/projects");
 
         setMessages(messageRes.data.data);
         setRecentTasks(recentTaskRes.data.data);
+        setProjects(projectRes.data.data);
       }
     } catch (error) {
       console.error("Failed to fetch admin data", error);

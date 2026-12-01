@@ -15,7 +15,7 @@ const Experience = [
 
 export default function AboutExperienceTimeline() {
   return (
-    <div className="w-full lg:w-[25%] border border-transparent shadow-[0_0_1px_gray] py-5 px-4 rounded-md">
+    <div className="w-full rounded-md border border-gray-200 bg-white px-4 py-5 shadow-sm dark:border-[#30363d] dark:bg-[#161b22] lg:w-[25%]">
       <div className="flex items-center mb-5 gap-1">
         <Building2 className="w-6 sm:w-8" />
         <h1 className="text-lg sm:text-xl font-semibold dark:text-gray-300">
@@ -24,11 +24,11 @@ export default function AboutExperienceTimeline() {
       </div>
 
       <div className="relative px-4">
-        <span className="absolute left-1.5 top-4 bottom-0 w-px bg-gray-300" />
+        <span className="absolute left-1.5 top-4 bottom-0 w-px bg-gray-300 dark:bg-gray-600" />
 
         {Experience.map(({ heading, where, when }, i) => (
           <div className="flex items-start gap-2 -mx-3.5" key={i}>
-            <Circle className="w-3 h-3 shrink-0 bg-white hover:bg-black rounded-full z-10 dark:bg-[#333333]" />
+            <Circle className="z-10 h-3 w-3 shrink-0 rounded-full bg-white text-green-700 dark:bg-[#161b22] dark:text-green-400" />
             <div className="flex flex-col gap-2 mb-5">
               <h1 className="font-semibold text-sm sm:text-md dark:text-gray-200">
                 {heading}

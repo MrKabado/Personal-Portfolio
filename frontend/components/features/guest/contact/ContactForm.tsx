@@ -46,7 +46,7 @@ export default function ContactForm() {
     }
   };
   return (
-    <div className="flex flex-col justify-between w-full shadow-[0_0_3px_0_rgba(0,0,0,0.2)] rounded-lg p-6">
+    <div className="flex w-full flex-col justify-between rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-[#30363d] dark:bg-[#161b22]">
       <div className="flex flex-col justify-baseline gap-1 mb-4">
         <h1 className="font-semibold text-lg dark:text-gray-200">Reach Out!</h1>
         <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -67,7 +67,7 @@ export default function ContactForm() {
             <input
               type="text"
               id="fname"
-              className="shadow-[0_0_2px_rgba(0,0,0,0.3)] p-2 rounded-md dark:border dark:border-gray-500"
+              className="w-full rounded-md border border-gray-300 bg-gray-50 p-2 text-gray-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20 dark:border-[#30363d] dark:bg-[#0d1117] dark:text-gray-100 dark:focus:border-green-500 dark:focus:ring-green-500/20"
               value={fname}
               onChange={(e) => setFname(e.target.value)}
             />
@@ -83,7 +83,7 @@ export default function ContactForm() {
             <input
               type="text"
               id="lname"
-              className="shadow-[0_0_2px_rgba(0,0,0,0.3)] p-2 rounded-md dark:border dark:border-gray-500"
+              className="w-full rounded-md border border-gray-300 bg-gray-50 p-2 text-gray-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20 dark:border-[#30363d] dark:bg-[#0d1117] dark:text-gray-100 dark:focus:border-green-500 dark:focus:ring-green-500/20"
               value={lname}
               onChange={(e) => setLname(e.target.value)}
             />
@@ -100,7 +100,7 @@ export default function ContactForm() {
           <input
             type="text"
             id="email"
-            className="shadow-[0_0_2px_rgba(0,0,0,0.3)] p-2 rounded-md dark:border dark:border-gray-500"
+            className="w-full rounded-md border border-gray-300 bg-gray-50 p-2 text-gray-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20 dark:border-[#30363d] dark:bg-[#0d1117] dark:text-gray-100 dark:focus:border-green-500 dark:focus:ring-green-500/20"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -121,7 +121,7 @@ export default function ContactForm() {
             rows={3}
             name="message"
             id="message"
-            className="shadow-[0_0_2px_rgba(0,0,0,0.3)] p-2 rounded-md dark:border dark:border-gray-500"
+            className="w-full resize-y rounded-md border border-gray-300 bg-gray-50 p-2 text-gray-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20 dark:border-[#30363d] dark:bg-[#0d1117] dark:text-gray-100 dark:focus:border-green-500 dark:focus:ring-green-500/20"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
           />

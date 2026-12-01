@@ -23,7 +23,7 @@ export default function AboutTechStacks() {
   const [moreTechStacks, setMoreTechStacks] = useState(false);
   
   return (
-          <div className="w-full border border-transparent shadow-[0_0_1px_gray] p-4 sm:p-5 rounded-md">
+          <div className="w-full rounded-md border border-gray-200 bg-white p-4 shadow-sm dark:border-[#30363d] dark:bg-[#161b22] sm:p-5">
         <div className="flex flex-row items-center gap-2 mb-5">
           <Code className="w-5" />
           <h1 className="font-semibold text-lg sm:text-[22px] dark:text-gray-200">
@@ -44,7 +44,7 @@ export default function AboutTechStacks() {
               {section.data.map((tech, i) => (
                 <p
                   key={i}
-                  className="text-gray-800 text-xs sm:text-[13px] shadow-[0_0_1px_gray] py-1 px-2 rounded-sm dark:bg-[#333333] dark:border-gray-600 dark:text-gray-300"
+                  className="rounded-md border border-gray-200 bg-gray-100 px-2 py-1 text-xs text-gray-800 sm:text-[13px] dark:border-[#30363d] dark:bg-[#21262d] dark:text-gray-200"
                 >
                   {tech}
                 </p>
@@ -68,7 +68,7 @@ export default function AboutTechStacks() {
                   {section.data.map((tech, i) => (
                     <p
                       key={i}
-                      className="text-gray-800 text-xs sm:text-[13px] shadow-[0_0_1px_gray] py-1 px-2 rounded-sm dark:bg-[#333333] dark:border-gray-600 dark:text-gray-300"
+                      className="rounded-md border border-gray-200 bg-gray-100 px-2 py-1 text-xs text-gray-800 sm:text-[13px] dark:border-[#30363d] dark:bg-[#21262d] dark:text-gray-200"
                     >
                       {tech}
                     </p>
@@ -81,7 +81,7 @@ export default function AboutTechStacks() {
 
         <button
           className="flex font-semibold text-gray-800 justify-center items-center gap-1 text-[14px] 
-          shadow-[0_0_1px_gray] py-1 px-3 rounded-md hover:bg-gray-100 mt-7 cursor-pointer mx-auto dark:bg-[#333333] dark:border-gray-600 dark:text-gray-300 dark:hover:bg-[#444444]"
+          border border-gray-200 bg-gray-50 py-1 px-3 rounded-md hover:bg-gray-100 mt-7 cursor-pointer mx-auto dark:bg-[#21262d] dark:border-[#30363d] dark:text-gray-200 dark:hover:bg-[#30363d]"
           onClick={() => setMoreTechStacks(!moreTechStacks)}
         >
           {moreTechStacks ? "Show Less" : "Show More"}
