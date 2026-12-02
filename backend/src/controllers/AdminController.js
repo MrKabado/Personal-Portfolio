@@ -175,21 +175,21 @@ export const addProject = async (req, res) => {
     try { features = req.body.features ? JSON.parse(req.body.features) : []; } catch {}
     try { links = req.body.links ? JSON.parse(req.body.links) : []; } catch {}
 
-    if (!name || !shortDescription) {
+    if (isPublished && (!name || !shortDescription)) {
       return res.status(400).json({
         success: false,
         message: "Project name and short description are required",
       });
     }
-    if (deployment === "Live / Deployed" && !liveUrl) {
+    if (isPublished && deployment === "Live / Deployed" && !liveUrl) {
       return res.status(400).json({ success: false, message: "Live URL is required for deployed projects" });
     }
-    if (liveUrl) {
+    if (isPublished && liveUrl) {
       try { new URL(liveUrl); } catch {
         return res.status(400).json({ success: false, message: "Live URL must be a valid URL" });
       }
     }
-    for (const link of links) {
+    for (const link of isPublished ? links : []) {
       if (!link.label?.trim() || !link.url?.trim()) {
         return res.status(400).json({ success: false, message: "Every additional link needs a label and URL" });
       }
@@ -197,18 +197,19 @@ export const addProject = async (req, res) => {
         return res.status(400).json({ success: false, message: "Additional links must use valid URLs" });
       }
     }
-    for (const feature of features) {
+    for (const feature of isPublished ? features : []) {
       if (!feature.title?.trim() || !feature.description?.trim()) {
         return res.status(400).json({ success: false, message: "Every feature needs a title and description" });
       }
     }
 
     let thumbnail = process.env.DEFAULT_COVER_IMAGE_URL || null;
+    const uploadProjectName = name.replace(/\s+/g, "_") || "draft_project";
     if (req.files?.proj_cover_image?.[0]) {
       const uploadResult = await uploadToCloudinary(
         req.files.proj_cover_image[0].buffer,
         "Portfolio-Project-Images",
-        name.replace(/\s+/g, "_"),
+        uploadProjectName,
       );
       thumbnail = uploadResult?.secure_url ?? uploadResult?.url ?? thumbnail;
     }
@@ -217,7 +218,7 @@ export const addProject = async (req, res) => {
       const uploadResult = await uploadToCloudinary(
         file.buffer,
         "Portfolio-Project-Screenshots",
-        `${name.replace(/\s+/g, "_")}_screenshot_${index + 1}`,
+        `${uploadProjectName}_screenshot_${index + 1}`,
       );
       screenshots.push(uploadResult?.secure_url ?? uploadResult?.url);
     }
@@ -229,8 +230,10 @@ export const addProject = async (req, res) => {
       features, links, screenshots,
     });
 
-    const action_type = `Added new project`;
-    const description = `You added a new project titled "${name}" to your portfolio.`;
+    const action_type = isPublished ? "Added new project" : "Saved project draft";
+    const description = isPublished
+      ? `You added a new project titled "${name}" to your portfolio.`
+      : `You saved "${name || "Untitled project"}" as a draft.`;
     const target_table = "Projects";
     await addNewActivityLog({
       action_type,
@@ -318,34 +321,35 @@ export const updateProject = async (req, res) => {
     try { if (req.body.links !== undefined) links = JSON.parse(req.body.links); } catch {}
     try { if (req.body.screenshots !== undefined) screenshots = JSON.parse(req.body.screenshots); } catch {}
 
-    if (!name || !shortDescription) {
+    if (isPublished && (!name || !shortDescription)) {
       return res.status(400).json({ success: false, message: "Project name and short description are required" });
     }
-    if (deployment === "Live / Deployed" && !liveUrl) {
+    if (isPublished && deployment === "Live / Deployed" && !liveUrl) {
       return res.status(400).json({ success: false, message: "Live URL is required for deployed projects" });
     }
-    if (liveUrl) {
+    if (isPublished && liveUrl) {
       try { new URL(liveUrl); } catch {
         return res.status(400).json({ success: false, message: "Live URL must be a valid URL" });
       }
     }
-    for (const link of links) {
+    for (const link of isPublished ? links : []) {
       try { new URL(link.url); } catch {
         return res.status(400).json({ success: false, message: "Additional links must use valid URLs" });
       }
     }
-    for (const feature of features) {
+    for (const feature of isPublished ? features : []) {
       if (!feature.title?.trim() || !feature.description?.trim()) {
         return res.status(400).json({ success: false, message: "Every feature needs a title and description" });
       }
     }
 
     let thumbnail = existing.image || existing.thumbnail || null;
+    const uploadProjectName = name.replace(/\s+/g, "_") || `project_${req.params.id}`;
     if (req.files?.proj_cover_image?.[0]) {
       const uploadResult = await uploadToCloudinary(
         req.files.proj_cover_image[0].buffer,
         "Portfolio-Project-Images",
-        name.replace(/\s+/g, "_"),
+        uploadProjectName,
       );
       thumbnail = uploadResult?.secure_url ?? uploadResult?.url ?? thumbnail;
     }
@@ -353,7 +357,7 @@ export const updateProject = async (req, res) => {
       const uploadResult = await uploadToCloudinary(
         file.buffer,
         "Portfolio-Project-Screenshots",
-        `${name.replace(/\s+/g, "_")}_screenshot_${index + 1}_${Date.now()}`,
+        `${uploadProjectName}_screenshot_${index + 1}_${Date.now()}`,
       );
       screenshots.push(uploadResult?.secure_url ?? uploadResult?.url);
     }
@@ -364,8 +368,10 @@ export const updateProject = async (req, res) => {
       techStack: techStack.filter(Boolean), features, links, screenshots,
     });
     await addNewActivityLog({
-      action_type: "Updated project",
-      description: `You updated "${name}".`,
+      action_type: isPublished ? "Updated project" : "Updated project draft",
+      description: isPublished
+        ? `You updated "${name}".`
+        : `You saved "${name || "Untitled project"}" as a draft.`,
       target_table: "Projects",
     });
     return res.status(200).json({ success: true, data: project });

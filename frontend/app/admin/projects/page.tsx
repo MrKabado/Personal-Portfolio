@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, FolderKanban } from "lucide-react";
 import { toast } from "sonner";
@@ -15,8 +15,31 @@ import type { PublicProject } from "@/components/common/ProjectCard";
 export default function ProjectsPage() {
   const [editProject, setEditProject] = useState<ProjectFormData | undefined>();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const closeHandler = useRef<(() => Promise<boolean>) | null>(null);
   const context = useContext(DataContext);
   const router = useRouter();
+  const registerCloseHandler = useCallback((handler: (() => Promise<boolean>) | null) => {
+    closeHandler.current = handler;
+  }, []);
+
+  const handleDialogOpenChange = (open: boolean) => {
+    if (open) {
+      setDialogOpen(true);
+      return;
+    }
+
+    const saveBeforeClose = closeHandler.current;
+    if (!saveBeforeClose) {
+      setDialogOpen(false);
+      return;
+    }
+    void saveBeforeClose().then((canClose) => {
+      if (canClose) {
+        setDialogOpen(false);
+        setEditProject(undefined);
+      }
+    });
+  };
 
   useEffect(() => {
     const verifyAdmin = async () => {
@@ -36,7 +59,7 @@ export default function ProjectsPage() {
 
   return (
     <AdminContainer className="flex flex-col">
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
         <div className="mb-7 flex flex-col gap-4 border-b border-[#d1d9e0] pb-6 dark:border-[#30363d] sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2"><FolderKanban className="size-5 text-[#656d76] dark:text-[#8b949e]" /><h1 className="text-2xl font-semibold tracking-tight">Projects</h1></div>
@@ -51,12 +74,17 @@ export default function ProjectsPage() {
         <DialogContent className="max-h-[95dvh] w-[calc(100vw-2rem)] min-w-0 max-w-3xl gap-0 overflow-x-hidden overflow-y-hidden border-[#d1d9e0] bg-white p-0 dark:border-[#30363d] dark:bg-[#0d1117]">
           <InserProjectModal
             project={editProject}
+            onRegisterCloseHandler={registerCloseHandler}
             onSaved={() => {
               setDialogOpen(false);
               setEditProject(undefined);
               void context?.refreshData();
             }}
-            onCancel={() => setDialogOpen(false)}
+            onCancel={() => {
+              closeHandler.current = null;
+              setDialogOpen(false);
+              setEditProject(undefined);
+            }}
           />
         </DialogContent>
       </Dialog>

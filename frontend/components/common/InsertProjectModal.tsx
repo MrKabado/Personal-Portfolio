@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ImagePlus, Plus, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, ImagePlus, Plus, X } from "lucide-react";
 import api from "@/lib/api";
 import { toast } from "sonner";
 import { isAxiosError } from "axios";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
-import { DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 
 type TechnologyOption = {
   id: number;
@@ -42,6 +42,7 @@ type Props = {
   project?: ProjectFormData;
   onSaved: () => void;
   onCancel?: () => void;
+  onRegisterCloseHandler: (handler: (() => Promise<boolean>) | null) => void;
 };
 
 const emptyProject: ProjectFormData = {
@@ -64,12 +65,14 @@ const technologyCategories = [
   "Other",
 ];
 
-export default function InsertProjectModal({ project, onSaved, onCancel }: Props) {
+export default function InsertProjectModal({ project, onSaved, onCancel, onRegisterCloseHandler }: Props) {
   const [form, setForm] = useState<ProjectFormData>(project || emptyProject);
+  const [dirty, setDirty] = useState(false);
   const [thumbnail, setThumbnail] = useState<File | null>(null);
   const [screenshots, setScreenshots] = useState<File[]>([]);
   const [techOptions, setTechOptions] = useState<TechnologyOption[]>([]);
-  const [selectedTech, setSelectedTech] = useState("");
+  const [technologyPickerOpen, setTechnologyPickerOpen] = useState(false);
+  const technologyPickerRef = useRef<HTMLElement>(null);
   const [newTech, setNewTech] = useState("");
   const [newTechCategory, setNewTechCategory] = useState("");
   const [newTechLabel, setNewTechLabel] = useState("");
@@ -84,6 +87,9 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
 
   useEffect(() => {
     setForm(project || emptyProject);
+    setDirty(false);
+    setThumbnail(null);
+    setScreenshots([]);
   }, [project]);
 
   useEffect(() => {
@@ -92,14 +98,34 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
       .catch(() => toast.error("Failed to load technology options."));
   }, []);
 
+  useEffect(() => {
+    if (!technologyPickerOpen) return;
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (event.target instanceof Node && !technologyPickerRef.current?.contains(event.target)) {
+        setTechnologyPickerOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setTechnologyPickerOpen(false);
+    };
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [technologyPickerOpen]);
+
   const setField = <K extends keyof ProjectFormData>(key: K, value: ProjectFormData[K]) =>
-    setForm((current) => ({ ...current, [key]: value }));
+    {
+      setDirty(true);
+      setForm((current) => ({ ...current, [key]: value }));
+    };
 
   const addTech = (name: string) => {
     if (name && !form.tech_stack.some((item) => item.toLowerCase() === name.toLowerCase())) {
       setField("tech_stack", [...form.tech_stack, name]);
     }
-    setSelectedTech("");
   };
 
   const saveNewTech = async () => {
@@ -115,6 +141,7 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
       const saved = response.data.data;
       setTechOptions((current) => [...current.filter((item) => item.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)));
       addTech(saved.name);
+      setTechnologyPickerOpen(true);
       setNewTech("");
       setNewTechCategory("");
       setNewTechLabel("");
@@ -160,27 +187,27 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
     }
   };
 
-  const submit = async () => {
-    if (!form.name.trim() || !form.short_description.trim()) {
+  const saveProject = useCallback(async (isPublished: boolean, successMessage?: string) => {
+    if (isPublished && (!form.name.trim() || !form.short_description.trim())) {
       toast.error("Project name and short description are required.");
-      return;
+      return false;
     }
-    if (form.deployment === "Live / Deployed" && !form.live_url.trim()) {
+    if (isPublished && form.deployment === "Live / Deployed" && !form.live_url.trim()) {
       toast.error("Live URL is required for deployed projects.");
-      return;
+      return false;
     }
-    if (form.features.some((item) => !item.title.trim() || !item.description.trim())) {
+    if (isPublished && form.features.some((item) => !item.title.trim() || !item.description.trim())) {
       toast.error("Each feature requires a title and description.");
-      return;
+      return false;
     }
-    for (const link of form.links) {
+    for (const link of isPublished ? form.links : []) {
       if (!link.label.trim() || !link.url.trim()) {
         toast.error("Each additional link requires a label and URL.");
-        return;
+        return false;
       }
       try { new URL(link.url); } catch {
         toast.error("Each additional link must be a valid URL.");
-        return;
+        return false;
       }
     }
 
@@ -196,7 +223,7 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
     data.set("year", form.year);
     data.set("status", form.status);
     data.set("is_responsive", String(form.is_responsive));
-    data.set("is_published", String(form.is_published));
+    data.set("is_published", String(isPublished));
     data.set("features", JSON.stringify(form.features));
     data.set("links", JSON.stringify(form.links));
     data.set("screenshots", JSON.stringify(form.screenshots));
@@ -207,14 +234,32 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
     try {
       if (form.id) await api.put(`/api/admin/projects/${form.id}`, data);
       else await api.post("/api/admin/projects", data);
-      toast.success(form.id ? "Project updated successfully." : "Project added successfully.");
+      toast.success(successMessage || (isPublished
+        ? form.id ? "Project updated successfully." : "Project published successfully."
+        : "Project saved as a draft."));
       onSaved();
+      return true;
     } catch (error: unknown) {
       toast.error(isAxiosError<{ message?: string }>(error) ? error.response?.data?.message || "Failed to save project." : "Failed to save project.");
+      return false;
     } finally {
       setSaving(false);
     }
-  };
+  }, [form, thumbnail, screenshots, onSaved]);
+
+  const saveOnLeave = useCallback(async () => {
+    if (saving || !dirty) return !saving;
+    const isPublished = project ? Boolean(project.is_published) : false;
+    return saveProject(
+      isPublished,
+      project ? "Project changes saved." : "Draft saved automatically.",
+    );
+  }, [dirty, project, saveProject, saving]);
+
+  useEffect(() => {
+    onRegisterCloseHandler(saveOnLeave);
+    return () => onRegisterCloseHandler(null);
+  }, [onRegisterCloseHandler, saveOnLeave]);
 
   const requiredMark = <span className="ml-1 text-[#cf222e] dark:text-[#f85149]">*</span>;
   const fieldClassName = "border-[#d1d9e0] bg-white dark:border-[#30363d] dark:bg-[#0d1117]";
@@ -283,32 +328,84 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
           </div>
         </section>
 
-        <section>
+        <section ref={technologyPickerRef}>
           {sectionTitle("Technology Stack", "Choose the technologies used to build this project.")}
           <div className="flex min-w-0 flex-wrap gap-2">
-            <select aria-label="Select technology" className={`h-9 min-w-0 w-full flex-1 basis-full rounded-md border px-3 text-sm text-[#1f2328] dark:text-[#e6edf3] sm:w-auto sm:basis-auto ${fieldClassName}`} value={selectedTech} onChange={(e) => addTech(e.target.value)}>
-              <option value="">Select technology to add</option>
-              {technologyCategories.map((category) => {
-                const options = techOptions.filter((tech) => (tech.category || "Needs review") === category);
-                return options.length > 0 ? (
-                  <optgroup key={category} label={category}>
-                    {options.map((tech) => <option key={tech.id} value={tech.name} disabled={form.tech_stack.some((item) => item.toLowerCase() === tech.name.toLowerCase())}>{tech.name}{tech.label ? ` — ${tech.label}` : " — Needs review"}</option>)}
-                  </optgroup>
-                ) : null;
-              })}
-              {techOptions.some((tech) => !tech.category) && (
-                <optgroup label="Needs review">
-                  {techOptions.filter((tech) => !tech.category).map((tech) => <option key={tech.id} value={tech.name} disabled={form.tech_stack.some((item) => item.toLowerCase() === tech.name.toLowerCase())}>{tech.name} — Needs review</option>)}
-                </optgroup>
-              )}
-            </select>
-            <Button type="button" variant="outline" className="border-[#d1d9e0] dark:border-[#30363d]" onClick={() => { setAddingTech((value) => !value); setManagingTech(false); }}>
+            <Button
+              type="button"
+              variant="outline"
+              aria-label="Select technology"
+              aria-expanded={technologyPickerOpen}
+              aria-controls="technology-options"
+              className={`h-9 min-w-0 w-full flex-1 basis-full justify-between sm:w-auto sm:basis-auto ${fieldClassName}`}
+              onClick={() => setTechnologyPickerOpen((open) => !open)}
+            >
+              Select technology to add
+              <ChevronDown className={`size-4 transition-transform ${technologyPickerOpen ? "rotate-180" : ""}`} />
+            </Button>
+            <Button type="button" variant="outline" className="border-[#d1d9e0] dark:border-[#30363d]" onClick={() => { setAddingTech((value) => !value); setManagingTech(false); setTechnologyPickerOpen(true); }}>
               <Plus className="size-4" />Add technology
             </Button>
             <Button type="button" variant="outline" className="border-[#d1d9e0] dark:border-[#30363d]" onClick={() => { setManagingTech((value) => !value); setAddingTech(false); }}>
               Edit technology details
             </Button>
           </div>
+          {technologyPickerOpen && (
+            <div id="technology-options" role="listbox" aria-label="Technology options" className="mt-2 max-h-64 space-y-3 overflow-y-auto rounded-md border border-[#d1d9e0] bg-white p-2 dark:border-[#30363d] dark:bg-[#0d1117]">
+              {technologyCategories.map((category) => {
+                const options = techOptions.filter((tech) => (tech.category || "Needs review") === category);
+                return options.length > 0 ? (
+                  <div key={category}>
+                    <p className="mb-1 rounded bg-[#ddf4e4] px-2 py-1 text-xs font-bold uppercase tracking-wider text-[#116329] dark:bg-[#12261e] dark:text-[#3fb950]">{category}</p>
+                    <div className="space-y-1">
+                      {options.map((tech) => {
+                        const selected = form.tech_stack.some((item) => item.toLowerCase() === tech.name.toLowerCase());
+                        return (
+                          <button
+                            key={tech.id}
+                            type="button"
+                            role="option"
+                            aria-selected={selected}
+                            disabled={selected}
+                            className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm ${selected ? "cursor-not-allowed bg-[#f6f8fa] text-[#8c959f] dark:bg-[#161b22] dark:text-[#6e7681]" : "text-[#1f2328] hover:bg-[#f6f8fa] dark:text-[#e6edf3] dark:hover:bg-[#161b22]"}`}
+                            onClick={() => addTech(tech.name)}
+                          >
+                            <span>{tech.name}<span className="ml-2 text-xs text-[#656d76] dark:text-[#8b949e]">{tech.label || "Needs review"}</span></span>
+                            {selected && <span className="flex items-center gap-1 text-xs"><Check className="size-3" />Added</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null;
+              })}
+              {techOptions.some((tech) => !tech.category) && (
+                <div>
+                  <p className="mb-1 rounded bg-[#ddf4e4] px-2 py-1 text-xs font-bold uppercase tracking-wider text-[#116329] dark:bg-[#12261e] dark:text-[#3fb950]">Needs review</p>
+                  <div className="space-y-1">
+                    {techOptions.filter((tech) => !tech.category).map((tech) => {
+                      const selected = form.tech_stack.some((item) => item.toLowerCase() === tech.name.toLowerCase());
+                      return (
+                        <button
+                          key={tech.id}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          disabled={selected}
+                          className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm ${selected ? "cursor-not-allowed bg-[#f6f8fa] text-[#8c959f] dark:bg-[#161b22] dark:text-[#6e7681]" : "text-[#1f2328] hover:bg-[#f6f8fa] dark:text-[#e6edf3] dark:hover:bg-[#161b22]"}`}
+                          onClick={() => addTech(tech.name)}
+                        >
+                          <span>{tech.name} <span className="ml-2 text-xs text-[#656d76] dark:text-[#8b949e]">Needs review</span></span>
+                          {selected && <span className="flex items-center gap-1 text-xs"><Check className="size-3" />Added</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {techOptions.length === 0 && <p className="px-2 py-1 text-sm text-[#656d76] dark:text-[#8b949e]">No technology options available.</p>}
+            </div>
+          )}
           {addingTech && (
             <div className="mt-3 rounded-lg border border-[#d1d9e0] bg-[#f6f8fa] p-3 dark:border-[#30363d] dark:bg-[#161b22]">
               <p className="mb-3 text-sm font-medium">Add a technology</p>
@@ -343,7 +440,7 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
               return groups;
             }, {})).map(([category, names]) => (
               <div key={category}>
-                <h4 className="mb-2 text-xs font-medium uppercase tracking-wide text-[#656d76] dark:text-[#8b949e]">{category}</h4>
+                <h4 className="mb-2 inline-flex rounded-md border border-[#aceebb] bg-[#ddf4e4] px-2 py-1 text-xs font-bold uppercase tracking-wider text-[#116329] dark:border-[#238636] dark:bg-[#12261e] dark:text-[#3fb950]">{category}</h4>
                 <div className="flex flex-wrap gap-2">
                   {names.map((name) => {
                     const technology = techOptions.find((item) => item.name.toLowerCase() === name.toLowerCase());
@@ -372,15 +469,13 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
               <Label htmlFor="live-url">Primary Live Website URL{form.deployment === "Live / Deployed" ? requiredMark : <span className="ml-1 font-normal text-[#656d76] dark:text-[#8b949e]">(optional)</span>}</Label>
               <Input id="live-url" className={fieldClassName} type="url" required={form.deployment === "Live / Deployed"} placeholder="https://example.com" value={form.live_url} onChange={(e) => setField("live_url", e.target.value)} />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#d1d9e0] p-3 dark:border-[#30363d]">
-                <input className="mt-1 accent-[#1a7f37]" type="checkbox" checked={form.is_responsive} onChange={(e) => setField("is_responsive", e.target.checked)} />
-                <span><span className="block text-sm font-medium">Responsive project</span><span className="text-xs text-[#656d76] dark:text-[#8b949e]">Optimized for mobile and desktop.</span></span>
-              </label>
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#d1d9e0] p-3 dark:border-[#30363d]">
-                <input className="mt-1 accent-[#1a7f37]" type="checkbox" checked={form.is_published} onChange={(e) => setField("is_published", e.target.checked)} />
-                <span><span className="block text-sm font-medium">Publish publicly</span><span className="text-xs text-[#656d76] dark:text-[#8b949e]">Show this project on your portfolio.</span></span>
-              </label>
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#d1d9e0] p-3 dark:border-[#30363d]">
+              <input className="mt-1 accent-[#1a7f37]" type="checkbox" checked={form.is_responsive} onChange={(e) => setField("is_responsive", e.target.checked)} />
+              <span><span className="block text-sm font-medium">Responsive project</span><span className="text-xs text-[#656d76] dark:text-[#8b949e]">Optimized for mobile and desktop.</span></span>
+            </label>
+            <div className="rounded-lg border border-[#d1d9e0] bg-[#f6f8fa] p-3 dark:border-[#30363d] dark:bg-[#161b22]">
+              <p className="text-sm font-medium">Visibility: {form.id ? form.is_published ? "Published" : "Draft" : "Not yet published"}</p>
+              <p className="mt-1 text-xs text-[#656d76] dark:text-[#8b949e]">Use “Save as Draft” to keep this project private, or publish it with the green button.</p>
             </div>
           </div>
         </section>
@@ -402,17 +497,17 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
         <section>
           {sectionTitle("Images & Screenshots", "Upload image files to make the project easier to explore.")}
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-[#d1d9e0] bg-[#f6f8fa] p-5 text-center transition hover:border-[#1a7f37] dark:border-[#30363d] dark:bg-[#161b22] dark:hover:border-[#3fb950]">
+            <label className="relative flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-[#d1d9e0] bg-[#f6f8fa] p-5 text-center transition hover:border-[#1a7f37] dark:border-[#30363d] dark:bg-[#161b22] dark:hover:border-[#3fb950]">
               <ImagePlus className="size-5 text-[#1a7f37] dark:text-[#3fb950]" />
               <span className="text-sm font-medium">Project Thumbnail</span>
               <span className="text-xs text-[#656d76] dark:text-[#8b949e]">{thumbnail?.name || "Choose JPG, PNG, or WebP"}</span>
-              <Input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setThumbnail(e.target.files?.[0] || null)} />
+              <input className="absolute inset-0 h-full w-full cursor-pointer opacity-0" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { setThumbnail(e.target.files?.[0] || null); setDirty(true); }} />
             </label>
-            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-[#d1d9e0] bg-[#f6f8fa] p-5 text-center transition hover:border-[#1a7f37] dark:border-[#30363d] dark:bg-[#161b22] dark:hover:border-[#3fb950]">
+            <label className="relative flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-[#d1d9e0] bg-[#f6f8fa] p-5 text-center transition hover:border-[#1a7f37] dark:border-[#30363d] dark:bg-[#161b22] dark:hover:border-[#3fb950]">
               <ImagePlus className="size-5 text-[#1a7f37] dark:text-[#3fb950]" />
               <span className="text-sm font-medium">Project Screenshots</span>
               <span className="text-xs text-[#656d76] dark:text-[#8b949e]">{screenshots.length ? `${screenshots.length} file${screenshots.length === 1 ? "" : "s"} selected` : "Choose one or more images"}</span>
-              <Input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setScreenshots(Array.from(e.target.files || []))} />
+              <input className="absolute inset-0 h-full w-full cursor-pointer opacity-0" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => { setScreenshots(Array.from(e.target.files || [])); setDirty(true); }} />
             </label>
           </div>
           {form.thumbnail && !thumbnail && <p className="mt-2 text-xs text-[#656d76] dark:text-[#8b949e]">Existing thumbnail will be preserved.</p>}
@@ -420,8 +515,9 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
         </section>
       </div>
       <DialogFooter className="border-t border-[#d1d9e0] bg-[#f6f8fa] px-5 py-4 dark:border-[#30363d] dark:bg-[#161b22] sm:px-7">
-        <DialogClose asChild><Button type="button" variant="outline" className="border-[#d1d9e0] dark:border-[#30363d]" onClick={onCancel}>Cancel</Button></DialogClose>
-        <Button type="button" className="bg-[#1f883d] text-white hover:bg-[#1a7f37]" onClick={submit} disabled={saving}>{saving ? "Saving..." : form.id ? "Save Project" : "Add Project"}</Button>
+        <Button type="button" variant="outline" className="border-[#d1d9e0] dark:border-[#30363d]" onClick={onCancel} disabled={saving}>Cancel</Button>
+        <Button type="button" variant="outline" className="border-[#d1d9e0] bg-[#eaeef2] text-[#424a53] hover:bg-[#d8dee4] dark:border-[#484f58] dark:bg-[#30363d] dark:text-[#e6edf3] dark:hover:bg-[#3d444d]" onClick={() => void saveProject(false)} disabled={saving}>{saving ? "Saving..." : "Save as Draft"}</Button>
+        <Button type="button" className="bg-[#1f883d] text-white hover:bg-[#1a7f37]" onClick={() => void saveProject(true)} disabled={saving}>{saving ? "Saving..." : form.id && form.is_published ? "Save Changes" : "Publish Project"}</Button>
       </DialogFooter>
     </div>
   );

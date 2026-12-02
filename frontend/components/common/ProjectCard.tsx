@@ -74,8 +74,8 @@ export default function ProjectCard({ project, isAdmin, onEdit, onDelete }: Prop
 
   return (
     <>
-      <article className="group flex h-full flex-col overflow-hidden rounded-lg border border-[#d1d9e0] bg-white transition-shadow hover:shadow-md dark:border-[#30363d] dark:bg-[#161b22]">
-        <button type="button" onClick={() => setOpen(true)} className="flex flex-1 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0969da]">
+      <article className="group flex h-full flex-col overflow-hidden rounded-lg border border-[#d1d9e0] bg-white transition-all duration-200 hover:-translate-y-1 hover:border-[#1a7f37]/50 hover:shadow-lg dark:border-[#30363d] dark:bg-[#161b22] dark:hover:border-[#3fb950]/50">
+        <button type="button" onClick={() => setOpen(true)} className="flex flex-1 cursor-pointer flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0969da]">
           <div className="relative h-44 w-full overflow-hidden bg-[#eff2f5] dark:bg-[#0d1117]">
             <Image src={image} alt={`${name} cover image`} className="object-cover transition-transform duration-300 group-hover:scale-[1.02]" fill sizes="(max-width: 768px) 100vw, 33vw" />
             {isAdmin && <span className={`absolute left-3 top-3 rounded-full border px-2 py-1 text-[11px] font-medium ${project.is_published === false ? "border-[#d1d9e0] bg-white/95 text-[#656d76] dark:border-[#484f58] dark:bg-[#161b22] dark:text-[#8b949e]" : "border-[#1a7f37]/20 bg-white/95 text-[#1a7f37] dark:border-[#3fb950]/30 dark:bg-[#0d1117]/90 dark:text-[#3fb950]"}`}>{project.is_published === false ? "Draft" : "Published"}</span>}
