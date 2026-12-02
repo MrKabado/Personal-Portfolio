@@ -42,6 +42,7 @@ export const ensureProjectSchema = async () => {
     ALTER TABLE projects ADD COLUMN IF NOT EXISTS project_type TEXT;
     ALTER TABLE projects ADD COLUMN IF NOT EXISTS deployment TEXT;
     ALTER TABLE projects ADD COLUMN IF NOT EXISTS live_url TEXT;
+    ALTER TABLE projects ALTER COLUMN web_link DROP NOT NULL;
     ALTER TABLE projects ADD COLUMN IF NOT EXISTS year INTEGER;
     ALTER TABLE projects ADD COLUMN IF NOT EXISTS status TEXT;
     ALTER TABLE projects ADD COLUMN IF NOT EXISTS is_responsive BOOLEAN DEFAULT FALSE;

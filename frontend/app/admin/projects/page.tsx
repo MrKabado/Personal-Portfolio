@@ -48,7 +48,7 @@ export default function ProjectsPage() {
           </DialogTrigger>
         </div>
 
-        <DialogContent className="max-h-[95vh] w-[calc(100%-2rem)] max-w-3xl">
+        <DialogContent className="max-h-[95dvh] w-[calc(100%-2rem)] max-w-3xl gap-0 overflow-hidden border-[#d1d9e0] bg-white p-0 dark:border-[#30363d] dark:bg-[#0d1117]">
           <InserProjectModal
             project={editProject}
             onSaved={() => {

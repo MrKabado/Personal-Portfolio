@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Github, KeyRound, LoaderCircle } from "lucide-react";
+import { UserRound, KeyRound, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { Input } from "@/components/ui/input";
@@ -51,9 +51,10 @@ export default function AdminLoginPage() {
     <main className="admin-shell flex min-h-screen items-center justify-center px-4 py-10">
       <form onSubmit={verifySecretKey} className="w-full max-w-[360px]">
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-[#1f2328] text-white dark:bg-white dark:text-[#0d1117]"><Github className="size-7" /></div>
-          <h1 className="text-2xl font-light">Sign in to Portfolio Admin</h1>
-          <p className="mt-2 text-sm text-[#656d76] dark:text-[#8b949e]">Use your administrator access key.</p>
+          <div className="mb-4 flex size-14 items-center justify-center rounded-full border border-[#1a7f37]/20 bg-[#dafbe1] text-[#1a7f37] dark:border-[#3fb950]/30 dark:bg-[#0f2419] dark:text-[#3fb950]"><UserRound className="size-7" /></div>
+          <p className="text-sm font-medium text-[#656d76] dark:text-[#8b949e]">Jerson Jay Bonghanoy</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Portfolio Admin</h1>
+          <p className="mt-2 text-sm text-[#656d76] dark:text-[#8b949e]">Sign in with your administrator access key.</p>
         </div>
         <div className="rounded-md border border-[#d1d9e0] bg-white p-4 dark:border-[#30363d] dark:bg-[#161b22]">
           <label htmlFor="secretKey" className="mb-2 block text-sm font-medium">Access key</label>

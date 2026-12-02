@@ -18,7 +18,7 @@ export type PublicProject = {
   project_type?: string;
   deployment?: string;
   live_url?: string;
-  web_link?: string;
+  web_link?: string | null;
   year?: number | null;
   status?: string;
   is_responsive?: boolean;
@@ -107,14 +107,15 @@ export default function ProjectCard({ project, isAdmin, onEdit, onDelete }: Prop
       </Dialog>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto p-0 sm:max-w-4xl">
-          <div className="relative h-56 w-full sm:h-72">
+        <DialogContent className="max-h-[92vh] max-w-4xl gap-0 overflow-y-auto rounded-xl border-[#d1d9e0] bg-white p-0 shadow-2xl dark:border-[#30363d] dark:bg-[#0d1117] sm:max-w-4xl">
+          <div className="relative h-48 w-full bg-[#f6f8fa] dark:bg-[#161b22] sm:h-64">
             <Image src={image} alt={`${name} cover`} fill className="rounded-t-lg object-cover" sizes="(max-width: 768px) 100vw, 900px" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" aria-hidden="true" />
           </div>
-          <div className="px-5 pb-6 sm:px-8">
-            <DialogHeader className="pt-5">
+          <div className="px-5 pb-7 sm:px-8">
+            <DialogHeader className="gap-3 border-b border-[#d1d9e0] pb-5 pt-6 text-left dark:border-[#30363d]">
               <div className="flex flex-wrap items-center gap-2 pr-8">
-                <DialogTitle className="text-2xl">{name}</DialogTitle>
+                <DialogTitle className="text-2xl font-semibold tracking-tight text-[#1f2328] dark:text-[#e6edf3] sm:text-3xl">{name}</DialogTitle>
                 {isLiveDeployment ? (
                   <span className="inline-flex items-center gap-2 rounded-full bg-[#dafbe1] px-3 py-1 text-xs font-semibold text-[#116329] dark:bg-[#0f2419] dark:text-[#3fb950]">
                     <span className="relative flex size-2" aria-hidden="true">
@@ -124,41 +125,45 @@ export default function ProjectCard({ project, isAdmin, onEdit, onDelete }: Prop
                     Live / Deployed
                   </span>
                 ) : (
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">{project.deployment || "Unavailable"}</span>
+                  <span className="rounded-full border border-[#d1d9e0] bg-[#f6f8fa] px-2.5 py-1 text-xs font-medium text-[#57606a] dark:border-[#30363d] dark:bg-[#161b22] dark:text-[#8b949e]">{project.deployment || "Unavailable"}</span>
                 )}
               </div>
-              {project.subtitle && <DialogDescription className="text-sm font-medium leading-6 text-[#57606a] dark:text-[#8b949e] sm:text-base">{project.subtitle}</DialogDescription>}
-              {project.project_type && <span className="w-fit rounded-md border border-[#d1d9e0] px-2 py-1 text-xs text-[#656d76] dark:border-[#30363d] dark:text-[#8b949e]">{project.project_type}</span>}
+              {project.subtitle && <DialogDescription className="text-base font-medium leading-6 text-[#57606a] dark:text-[#8b949e]">{project.subtitle}</DialogDescription>}
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#656d76] dark:text-[#8b949e]">
+                {project.project_type && <span className="rounded-md border border-[#d1d9e0] px-2 py-1 dark:border-[#30363d]">{project.project_type}</span>}
+                {project.year && <span>{project.year}</span>}
+                {isAdmin && <span className={`rounded-full px-2 py-1 font-medium ${project.is_published === false ? "bg-[#f6f8fa] text-[#656d76] dark:bg-[#21262d] dark:text-[#8b949e]" : "bg-[#dafbe1] text-[#1a7f37] dark:bg-[#0f2419] dark:text-[#3fb950]"}`}>{project.is_published === false ? "Draft" : "Published"}</span>}
+              </div>
             </DialogHeader>
 
-            {description && <p className="mt-4 text-sm text-muted-foreground">{description}</p>}
+            {description && <p className="mt-5 max-w-3xl text-sm leading-6 text-[#57606a] dark:text-[#c9d1d9]">{description}</p>}
             <div className="mt-5 flex flex-wrap gap-2">
-              {project.deployment === "Live / Deployed" && liveUrl && <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="rounded-md bg-black px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-black">Visit Live Website</a>}
-              {(project.links || []).filter((link) => /github/i.test(link.label)).map((link) => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="rounded-md border px-4 py-2 text-sm font-semibold">GitHub Repository</a>)}
+              {project.deployment === "Live / Deployed" && liveUrl && <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-md bg-[#1f883d] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1a7f37]">Visit Live Website</a>}
+              {(project.links || []).filter((link) => /github/i.test(link.label)).map((link) => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-md border border-[#d1d9e0] bg-white px-4 py-2 text-sm font-semibold text-[#1f2328] transition-colors hover:bg-[#f6f8fa] dark:border-[#30363d] dark:bg-[#161b22] dark:text-[#e6edf3] dark:hover:bg-[#21262d]">GitHub Repository</a>)}
             </div>
 
-            {project.deployment !== "Live / Deployed" && <p className="mt-4 rounded-md bg-muted px-3 py-2 text-sm">{deploymentMessage}</p>}
-            {project.overview && <section className="mt-7"><h3 className="font-semibold">Project Overview</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{project.overview}</p></section>}
+            {project.deployment !== "Live / Deployed" && <p className="mt-5 rounded-lg border border-[#d1d9e0] bg-[#f6f8fa] px-4 py-3 text-sm leading-5 text-[#57606a] dark:border-[#30363d] dark:bg-[#161b22] dark:text-[#c9d1d9]">{deploymentMessage}</p>}
+            {project.overview && <section className="mt-7 rounded-lg border border-[#d1d9e0] bg-[#f6f8fa] p-4 dark:border-[#30363d] dark:bg-[#161b22] sm:p-5"><h3 className="text-sm font-semibold text-[#1f2328] dark:text-[#e6edf3]">Project Overview</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#57606a] dark:text-[#c9d1d9]">{project.overview}</p></section>}
             {(project.features || []).length > 0 && (
-              <section className="mt-7 border-t border-[#d1d9e0] pt-6 dark:border-[#30363d]">
-                <h3 className="font-semibold">Key Features</h3>
-                <ul className="mt-3 divide-y divide-[#d1d9e0] dark:divide-[#30363d]">
+              <section className="mt-7">
+                <h3 className="text-sm font-semibold text-[#1f2328] dark:text-[#e6edf3]">Key Features</h3>
+                <ul className="mt-3 divide-y divide-[#d1d9e0] rounded-lg border border-[#d1d9e0] px-4 dark:divide-[#30363d] dark:border-[#30363d]">
                   {project.features?.map((feature, index) => (
-                    <li key={`${feature.title}-${index}`} className="flex items-start gap-3 py-4 first:pt-2">
-                      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[#dafbe1] text-[#1a7f37] dark:bg-[#0f2419] dark:text-[#3fb950]"><Check className="size-4" /></span>
+                    <li key={`${feature.title}-${index}`} className="flex items-start gap-3 py-4 first:pt-4">
+                      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-[#dafbe1] text-[#1a7f37] dark:bg-[#0f2419] dark:text-[#3fb950]"><Check className="size-4" /></span>
                       <div>
-                        <h4 className="text-sm font-semibold">{feature.title}</h4>
-                        <p className="mt-1 text-sm leading-6 text-muted-foreground">{feature.description}</p>
+                        <h4 className="text-sm font-semibold text-[#1f2328] dark:text-[#e6edf3]">{feature.title}</h4>
+                        <p className="mt-1 text-sm leading-6 text-[#656d76] dark:text-[#8b949e]">{feature.description}</p>
                       </div>
                     </li>
                   ))}
                 </ul>
               </section>
             )}
-            {(project.techstacks || []).length > 0 && <section className="mt-7"><h3 className="font-semibold">Technology Stack</h3><div className="mt-3 flex flex-wrap gap-2">{project.techstacks?.map((tech) => <span key={tech} className="rounded-md bg-muted px-2 py-1 text-xs">{tech}</span>)}</div></section>}
-            {(project.screenshots || []).length > 0 && <section className="mt-7"><h3 className="font-semibold">Screenshots</h3><div className="mt-3 grid gap-3 sm:grid-cols-2">{project.screenshots?.map((image, index) => <Image key={image} src={image} alt={`${name} screenshot ${index + 1}`} width={800} height={500} className="h-auto w-full rounded-md border object-cover" />)}</div></section>}
-            <section className="mt-7"><h3 className="font-semibold">Project Details</h3><dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4"><div><dt className="text-muted-foreground">Project Type</dt><dd>{project.project_type || "Other"}</dd></div><div><dt className="text-muted-foreground">Year</dt><dd>{project.year || "-"}</dd></div><div><dt className="text-muted-foreground">Development Status</dt><dd>{project.status || "-"}</dd></div><div><dt className="text-muted-foreground">Responsive</dt><dd>{project.is_responsive ? "Yes" : "No"}</dd></div></dl></section>
-            {(project.links || []).filter((link) => !/github/i.test(link.label)).length > 0 && <section className="mt-7"><h3 className="font-semibold">Additional Links</h3><div className="mt-3 flex flex-wrap gap-2">{project.links?.filter((link) => !/github/i.test(link.label)).map((link) => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">{link.label}</a>)}</div></section>}
+            {(project.techstacks || []).length > 0 && <section className="mt-7"><h3 className="text-sm font-semibold text-[#1f2328] dark:text-[#e6edf3]">Technology Stack</h3><div className="mt-3 flex flex-wrap gap-2">{project.techstacks?.map((tech) => <span key={tech} className="rounded-full border border-[#1a7f37]/20 bg-[#dafbe1] px-3 py-1 text-xs font-medium text-[#1a7f37] dark:border-[#3fb950]/30 dark:bg-[#0f2419] dark:text-[#3fb950]">{tech}</span>)}</div></section>}
+            {(project.screenshots || []).length > 0 && <section className="mt-7"><h3 className="text-sm font-semibold text-[#1f2328] dark:text-[#e6edf3]">Screenshots</h3><div className="mt-3 grid gap-3 sm:grid-cols-2">{project.screenshots?.map((image, index) => <Image key={image} src={image} alt={`${name} screenshot ${index + 1}`} width={800} height={500} className="h-auto w-full rounded-lg border border-[#d1d9e0] object-cover dark:border-[#30363d]" />)}</div></section>}
+            <section className="mt-7"><h3 className="text-sm font-semibold text-[#1f2328] dark:text-[#e6edf3]">Project Details</h3><dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Project Type", project.project_type || "Other"], ["Year", project.year || "-"], ["Development Status", project.status || "-"], ["Responsive", project.is_responsive ? "Yes" : "No"]].map(([label, value]) => <div key={label} className="rounded-lg border border-[#d1d9e0] bg-white p-3 dark:border-[#30363d] dark:bg-[#161b22]"><dt className="text-xs text-[#656d76] dark:text-[#8b949e]">{label}</dt><dd className="mt-1 text-sm font-medium text-[#1f2328] dark:text-[#e6edf3]">{value}</dd></div>)}</dl></section>
+            {(project.links || []).filter((link) => !/github/i.test(link.label)).length > 0 && <section className="mt-7"><h3 className="text-sm font-semibold text-[#1f2328] dark:text-[#e6edf3]">Additional Links</h3><div className="mt-3 flex flex-wrap gap-2">{project.links?.filter((link) => !/github/i.test(link.label)).map((link) => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="rounded-md border border-[#d1d9e0] px-3 py-2 text-sm font-medium text-[#1f2328] transition-colors hover:bg-[#f6f8fa] dark:border-[#30363d] dark:text-[#e6edf3] dark:hover:bg-[#161b22]">{link.label}</a>)}</div></section>}
           </div>
         </DialogContent>
       </Dialog>

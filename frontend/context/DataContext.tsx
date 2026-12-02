@@ -7,7 +7,7 @@ interface Project {
   id: number;
   title: string;
   description: string;
-  web_link: string;
+  web_link?: string | null;
   techstacks: string[];
   image?: string;
   cover_image?: File;

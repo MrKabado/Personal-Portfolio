@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { ImagePlus, Plus, X } from "lucide-react";
 import api from "@/lib/api";
 import { toast } from "sonner";
 import { isAxiosError } from "axios";
@@ -148,95 +148,154 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
     }
   };
 
-  const sectionTitle = (title: string) =>
-    <h3 className="mt-4 border-b pb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>;
+  const requiredMark = <span className="ml-1 text-[#cf222e] dark:text-[#f85149]">*</span>;
+  const fieldClassName = "border-[#d1d9e0] bg-white dark:border-[#30363d] dark:bg-[#0d1117]";
+  const textAreaClassName = `w-full rounded-md border ${fieldClassName} px-3 py-2 text-sm outline-none transition focus-visible:border-[#1a7f37] focus-visible:ring-2 focus-visible:ring-[#1a7f37]/20 dark:focus-visible:border-[#3fb950] dark:focus-visible:ring-[#3fb950]/20`;
+  const sectionTitle = (title: string, description: string) => (
+    <div className="mb-4 border-b border-[#d1d9e0] pb-3 dark:border-[#30363d]">
+      <h3 className="border-l-2 border-[#1a7f37] pl-3 text-sm font-semibold text-[#1f2328] dark:border-[#3fb950] dark:text-[#e6edf3]">{title}</h3>
+      <p className="mt-1 pl-3 text-xs text-[#656d76] dark:text-[#8b949e]">{description}</p>
+    </div>
+  );
 
   return (
-    <>
-      <DialogHeader>
-        <DialogTitle>{form.id ? "Edit Project" : "Add New Project"}</DialogTitle>
-        <DialogDescription>Fields marked with * are required.</DialogDescription>
+    <div className="flex max-h-[92vh] min-h-0 flex-col">
+      <DialogHeader className="border-b border-[#d1d9e0] bg-[#f6f8fa] px-5 py-4 dark:border-[#30363d] dark:bg-[#161b22] sm:px-7">
+        <DialogTitle className="text-xl font-semibold tracking-tight text-[#1f2328] dark:text-[#e6edf3]">{form.id ? "Edit Project" : "Add New Project"}</DialogTitle>
+        <DialogDescription className="text-sm text-[#656d76] dark:text-[#8b949e]">
+          Add the details people need to understand your work. Fields marked with
+          <span className="font-semibold text-[#cf222e] dark:text-[#f85149]"> *</span> are required.
+        </DialogDescription>
       </DialogHeader>
-      <div className="max-h-[70vh] overflow-y-auto pr-2">
-        {sectionTitle("Basic Information")}
-        <div className="mt-3 grid gap-3">
-          <Label htmlFor="project-name">Project Name *</Label>
-          <Input id="project-name" value={form.name} onChange={(e) => setField("name", e.target.value)} />
-          <Label htmlFor="project-subtitle">Subtitle</Label>
-          <Input id="project-subtitle" value={form.subtitle} onChange={(e) => setField("subtitle", e.target.value)} />
-          <Label htmlFor="project-short-description">Short Description *</Label>
-          <textarea id="project-short-description" className="min-h-20 rounded-md border bg-background px-3 py-2 text-sm" value={form.short_description} onChange={(e) => setField("short_description", e.target.value)} />
-        </div>
+      <div className="min-h-0 flex-1 space-y-7 overflow-y-auto px-5 py-5 sm:px-7">
+        <section>
+          {sectionTitle("Basic Information", "Start with a clear title and a concise summary.")}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="project-name">Project Name{requiredMark}</Label>
+              <Input id="project-name" className={fieldClassName} required value={form.name} onChange={(e) => setField("name", e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="project-subtitle">Subtitle <span className="font-normal text-[#656d76] dark:text-[#8b949e]">(optional)</span></Label>
+              <Input id="project-subtitle" className={fieldClassName} placeholder="A short supporting line" value={form.subtitle} onChange={(e) => setField("subtitle", e.target.value)} />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="project-short-description">Short Description{requiredMark}</Label>
+              <textarea id="project-short-description" required className={`${textAreaClassName} min-h-20`} placeholder="Summarize what the project does..." value={form.short_description} onChange={(e) => setField("short_description", e.target.value)} />
+            </div>
+          </div>
+        </section>
 
-        {sectionTitle("Project Overview")}
-        <Label htmlFor="project-overview" className="sr-only">Project Overview</Label>
-        <textarea id="project-overview" rows={6} placeholder="Describe the project, its purpose, and the problem it solves..." className="mt-3 min-h-28 w-full resize-y rounded-md border bg-background px-3 py-2 text-sm leading-6" value={form.overview} onChange={(e) => setField("overview", e.target.value)} />
+        <section>
+          {sectionTitle("Project Overview", "Share more context, including the purpose and the problem it solves.")}
+          <Label htmlFor="project-overview" className="sr-only">Project Overview</Label>
+          <textarea id="project-overview" rows={6} placeholder="Describe the project, its purpose, and the problem it solves..." className={`${textAreaClassName} min-h-32 resize-y leading-6`} value={form.overview} onChange={(e) => setField("overview", e.target.value)} />
+        </section>
 
-        {sectionTitle("Key Features")}
-        <div className="mt-3 space-y-3">
+        <section>
+          {sectionTitle("Key Features", "Highlight the most useful or interesting parts of the project.")}
+          <div className="space-y-3">
           {form.features.map((feature, index) => (
-            <div key={index} className="grid gap-2 rounded-md border p-3">
-              <div className="flex items-center justify-between"><Label>Feature {index + 1} *</Label><Button type="button" variant="ghost" size="icon" aria-label={`Remove feature ${index + 1}`} onClick={() => setField("features", form.features.filter((_, i) => i !== index))}><X className="size-4" /></Button></div>
-              <Input placeholder="Feature title" value={feature.title} onChange={(e) => setField("features", form.features.map((item, i) => i === index ? { ...item, title: e.target.value } : item))} />
-              <textarea placeholder="Feature description" className="min-h-16 rounded-md border bg-background px-3 py-2 text-sm" value={feature.description} onChange={(e) => setField("features", form.features.map((item, i) => i === index ? { ...item, description: e.target.value } : item))} />
+            <div key={index} className="grid gap-3 rounded-lg border border-[#d1d9e0] bg-[#f6f8fa] p-3 dark:border-[#30363d] dark:bg-[#161b22] sm:grid-cols-[1fr_auto]">
+              <div className="flex items-center justify-between sm:col-span-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#656d76] dark:text-[#8b949e]">Feature {index + 1}</p>
+                <Button type="button" variant="ghost" size="icon" aria-label={`Remove feature ${index + 1}`} onClick={() => setField("features", form.features.filter((_, i) => i !== index))}><X className="size-4" /></Button>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`feature-title-${index}`}>Feature Title{requiredMark}</Label>
+                <Input id={`feature-title-${index}`} className={fieldClassName} required placeholder="e.g. Applicant tracking" value={feature.title} onChange={(e) => setField("features", form.features.map((item, i) => i === index ? { ...item, title: e.target.value } : item))} />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor={`feature-description-${index}`}>Description{requiredMark}</Label>
+                <textarea id={`feature-description-${index}`} className={`${textAreaClassName} min-h-16`} required placeholder="Explain what this feature does..." value={feature.description} onChange={(e) => setField("features", form.features.map((item, i) => i === index ? { ...item, description: e.target.value } : item))} />
+              </div>
             </div>
           ))}
-          <Button type="button" variant="outline" onClick={() => setField("features", [...form.features, { title: "", description: "" }])}><Plus className="mr-2 size-4" />Add Feature</Button>
-        </div>
+            <Button type="button" variant="outline" className="border-[#d1d9e0] text-[#1f2328] hover:bg-[#f6f8fa] dark:border-[#30363d] dark:text-[#e6edf3] dark:hover:bg-[#21262d]" onClick={() => setField("features", [...form.features, { title: "", description: "" }])}><Plus className="mr-2 size-4" />Add Feature</Button>
+          </div>
+        </section>
 
-        {sectionTitle("Technology Stack")}
-        <div className="mt-3 flex gap-2">
-          <select className="h-9 flex-1 rounded-md border bg-background px-3 text-sm" value={selectedTech} onChange={(e) => addTech(e.target.value)}>
+        <section>
+          {sectionTitle("Technology Stack", "Choose the technologies used to build this project.")}
+          <div className="flex gap-2">
+          <select aria-label="Select technology" className={`h-9 min-w-0 flex-1 rounded-md border px-3 text-sm text-[#1f2328] dark:text-[#e6edf3] ${fieldClassName}`} value={selectedTech} onChange={(e) => addTech(e.target.value)}>
             <option value="">Select technology</option>
             {techOptions.map((tech) => <option key={tech} value={tech} disabled={form.tech_stack.includes(tech)}>{tech}</option>)}
           </select>
-          <Button type="button" variant="outline" size="icon" onClick={() => setAddingTech((value) => !value)}><Plus className="size-4" /></Button>
-        </div>
-        {addingTech && <div className="mt-2 flex gap-2"><Input placeholder="New technology" value={newTech} onChange={(e) => setNewTech(e.target.value)} /><Button type="button" onClick={saveNewTech}>Add</Button></div>}
-        <div className="mt-2 flex flex-wrap gap-2">{form.tech_stack.map((tech) => <span key={tech} className="flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-sm">{tech}<button type="button" aria-label={`Remove ${tech}`} onClick={() => setField("tech_stack", form.tech_stack.filter((item) => item !== tech))}><X className="size-3" /></button></span>)}</div>
+          <Button type="button" variant="outline" size="icon" aria-label={addingTech ? "Cancel adding technology" : "Add a new technology"} className="border-[#d1d9e0] dark:border-[#30363d]" onClick={() => setAddingTech((value) => !value)}><Plus className="size-4" /></Button>
+          </div>
+          {addingTech && <div className="mt-2 flex gap-2"><Input aria-label="New technology name" className={fieldClassName} placeholder="New technology" value={newTech} onChange={(e) => setNewTech(e.target.value)} /><Button type="button" className="bg-[#1f883d] text-white hover:bg-[#1a7f37]" onClick={saveNewTech}>Add</Button></div>}
+          <div className="mt-3 flex flex-wrap gap-2">{form.tech_stack.map((tech) => <span key={tech} className="inline-flex items-center gap-1 rounded-full border border-[#1a7f37]/20 bg-[#dafbe1] px-3 py-1 text-sm font-medium text-[#1a7f37] dark:border-[#3fb950]/30 dark:bg-[#0f2419] dark:text-[#3fb950]">{tech}<button type="button" aria-label={`Remove ${tech}`} onClick={() => setField("tech_stack", form.tech_stack.filter((item) => item !== tech))}><X className="size-3" /></button></span>)}</div>
+        </section>
 
-        {sectionTitle("Project Details")}
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <div><Label>Project Type</Label><select className="mt-1 h-9 w-full rounded-md border bg-background px-3 text-sm" value={form.project_type} onChange={(e) => setField("project_type", e.target.value)}>{["Personal Project","Academic Project","Mini Capstone","Capstone Project","Client Project","Group Project","Other"].map((item) => <option key={item}>{item}</option>)}</select></div>
-          <div><Label>Year</Label><Input type="number" min="1980" max="2100" value={form.year} onChange={(e) => setField("year", e.target.value)} /></div>
-          <div><Label>Status</Label><select className="mt-1 h-9 w-full rounded-md border bg-background px-3 text-sm" value={form.status} onChange={(e) => setField("status", e.target.value)}>{["Completed","In Development","Ongoing","On Hold","Archived"].map((item) => <option key={item}>{item}</option>)}</select></div>
-          <div><Label>Deployment</Label><select className="mt-1 h-9 w-full rounded-md border bg-background px-3 text-sm" value={form.deployment} onChange={(e) => setField("deployment", e.target.value)}>{["Live / Deployed","Source Code Only","Local Demonstration Only","In Development","Unavailable"].map((item) => <option key={item}>{item}</option>)}</select></div>
-        </div>
+        <section>
+          {sectionTitle("Project Details", "Set the project type, status, and deployment information.")}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5"><Label htmlFor="project-type">Project Type</Label><select id="project-type" className={`h-9 w-full rounded-md border px-3 text-sm text-[#1f2328] dark:text-[#e6edf3] ${fieldClassName}`} value={form.project_type} onChange={(e) => setField("project_type", e.target.value)}>{["Personal Project","Academic Project","Mini Capstone","Capstone Project","Client Project","Group Project","Other"].map((item) => <option key={item}>{item}</option>)}</select></div>
+            <div className="space-y-1.5"><Label htmlFor="project-year">Year</Label><Input id="project-year" className={fieldClassName} type="number" min="1980" max="2100" value={form.year} onChange={(e) => setField("year", e.target.value)} /></div>
+            <div className="space-y-1.5"><Label htmlFor="project-status">Status</Label><select id="project-status" className={`h-9 w-full rounded-md border px-3 text-sm text-[#1f2328] dark:text-[#e6edf3] ${fieldClassName}`} value={form.status} onChange={(e) => setField("status", e.target.value)}>{["Completed","In Development","Ongoing","On Hold","Archived"].map((item) => <option key={item}>{item}</option>)}</select></div>
+            <div className="space-y-1.5"><Label htmlFor="project-deployment">Deployment</Label><select id="project-deployment" className={`h-9 w-full rounded-md border px-3 text-sm text-[#1f2328] dark:text-[#e6edf3] ${fieldClassName}`} value={form.deployment} onChange={(e) => setField("deployment", e.target.value)}>{["Live / Deployed","Source Code Only","Local Demonstration Only","In Development","Unavailable"].map((item) => <option key={item}>{item}</option>)}</select></div>
+          </div>
+        </section>
 
-        {sectionTitle("Deployment Information")}
-        <div className="mt-3 grid gap-3">
-          <Label htmlFor="live-url">Primary Live Website URL {form.deployment === "Live / Deployed" ? "*" : "(optional)"}</Label>
-          <Input id="live-url" type="url" value={form.live_url} onChange={(e) => setField("live_url", e.target.value)} />
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.is_responsive} onChange={(e) => setField("is_responsive", e.target.checked)} />Responsive project</label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.is_published} onChange={(e) => setField("is_published", e.target.checked)} />Published publicly</label>
-        </div>
+        <section>
+          {sectionTitle("Deployment & Visibility", "The live URL is only required for projects marked as deployed.")}
+          <div className="grid gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="live-url">Primary Live Website URL{form.deployment === "Live / Deployed" ? requiredMark : <span className="ml-1 font-normal text-[#656d76] dark:text-[#8b949e]">(optional)</span>}</Label>
+              <Input id="live-url" className={fieldClassName} type="url" required={form.deployment === "Live / Deployed"} placeholder="https://example.com" value={form.live_url} onChange={(e) => setField("live_url", e.target.value)} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#d1d9e0] p-3 dark:border-[#30363d]">
+                <input className="mt-1 accent-[#1a7f37]" type="checkbox" checked={form.is_responsive} onChange={(e) => setField("is_responsive", e.target.checked)} />
+                <span><span className="block text-sm font-medium">Responsive project</span><span className="text-xs text-[#656d76] dark:text-[#8b949e]">Optimized for mobile and desktop.</span></span>
+              </label>
+              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#d1d9e0] p-3 dark:border-[#30363d]">
+                <input className="mt-1 accent-[#1a7f37]" type="checkbox" checked={form.is_published} onChange={(e) => setField("is_published", e.target.checked)} />
+                <span><span className="block text-sm font-medium">Publish publicly</span><span className="text-xs text-[#656d76] dark:text-[#8b949e]">Show this project on your portfolio.</span></span>
+              </label>
+            </div>
+          </div>
+        </section>
 
-        {sectionTitle("Additional Links")}
-        <div className="mt-3 space-y-3">
+        <section>
+          {sectionTitle("Additional Links", "Add repository links, demos, or related resources.")}
+          <div className="space-y-3">
           {form.links.map((link, index) => (
-            <div key={index} className="grid gap-2 rounded-md border p-3 sm:grid-cols-[1fr_2fr_auto]">
-              <Input placeholder="Label" value={link.label} onChange={(e) => setField("links", form.links.map((item, i) => i === index ? { ...item, label: e.target.value } : item))} />
-              <Input type="url" placeholder="https://..." value={link.url} onChange={(e) => setField("links", form.links.map((item, i) => i === index ? { ...item, url: e.target.value } : item))} />
+            <div key={index} className="grid items-end gap-3 rounded-lg border border-[#d1d9e0] bg-[#f6f8fa] p-3 dark:border-[#30363d] dark:bg-[#161b22] sm:grid-cols-[1fr_2fr_auto]">
+              <div className="space-y-1.5"><Label htmlFor={`link-label-${index}`}>Link Label{requiredMark}</Label><Input id={`link-label-${index}`} className={fieldClassName} required placeholder="e.g. GitHub" value={link.label} onChange={(e) => setField("links", form.links.map((item, i) => i === index ? { ...item, label: e.target.value } : item))} /></div>
+              <div className="space-y-1.5"><Label htmlFor={`link-url-${index}`}>URL{requiredMark}</Label><Input id={`link-url-${index}`} className={fieldClassName} required type="url" placeholder="https://..." value={link.url} onChange={(e) => setField("links", form.links.map((item, i) => i === index ? { ...item, url: e.target.value } : item))} /></div>
               <Button type="button" variant="ghost" size="icon" aria-label={`Remove link ${index + 1}`} onClick={() => setField("links", form.links.filter((_, i) => i !== index))}><X className="size-4" /></Button>
             </div>
           ))}
-          <Button type="button" variant="outline" onClick={() => setField("links", [...form.links, { label: "", url: "" }])}><Plus className="mr-2 size-4" />Add Link</Button>
-        </div>
+            <Button type="button" variant="outline" className="border-[#d1d9e0] text-[#1f2328] hover:bg-[#f6f8fa] dark:border-[#30363d] dark:text-[#e6edf3] dark:hover:bg-[#21262d]" onClick={() => setField("links", [...form.links, { label: "", url: "" }])}><Plus className="mr-2 size-4" />Add Link</Button>
+          </div>
+        </section>
 
-        {sectionTitle("Images and Screenshots")}
-        <div className="mt-3 grid gap-3">
-          <Label>Project Thumbnail</Label>
-          <Input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setThumbnail(e.target.files?.[0] || null)} />
-          {form.thumbnail && !thumbnail && <p className="text-xs text-muted-foreground">Existing thumbnail will be preserved.</p>}
-          <Label>Screenshots</Label>
-          <Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setScreenshots(Array.from(e.target.files || []))} />
-          {form.screenshots.length > 0 && <div className="flex flex-wrap gap-2">{form.screenshots.map((image, index) => <div key={image} className="flex items-center gap-2 rounded-md border px-2 py-1 text-xs"><span>Screenshot {index + 1}</span><button type="button" aria-label={`Remove screenshot ${index + 1}`} onClick={() => setField("screenshots", form.screenshots.filter((_, i) => i !== index))}><X className="size-3" /></button></div>)}</div>}
-        </div>
+        <section>
+          {sectionTitle("Images & Screenshots", "Upload image files to make the project easier to explore.")}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-[#d1d9e0] bg-[#f6f8fa] p-5 text-center transition hover:border-[#1a7f37] dark:border-[#30363d] dark:bg-[#161b22] dark:hover:border-[#3fb950]">
+              <ImagePlus className="size-5 text-[#1a7f37] dark:text-[#3fb950]" />
+              <span className="text-sm font-medium">Project Thumbnail</span>
+              <span className="text-xs text-[#656d76] dark:text-[#8b949e]">{thumbnail?.name || "Choose JPG, PNG, or WebP"}</span>
+              <Input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setThumbnail(e.target.files?.[0] || null)} />
+            </label>
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-[#d1d9e0] bg-[#f6f8fa] p-5 text-center transition hover:border-[#1a7f37] dark:border-[#30363d] dark:bg-[#161b22] dark:hover:border-[#3fb950]">
+              <ImagePlus className="size-5 text-[#1a7f37] dark:text-[#3fb950]" />
+              <span className="text-sm font-medium">Project Screenshots</span>
+              <span className="text-xs text-[#656d76] dark:text-[#8b949e]">{screenshots.length ? `${screenshots.length} file${screenshots.length === 1 ? "" : "s"} selected` : "Choose one or more images"}</span>
+              <Input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setScreenshots(Array.from(e.target.files || []))} />
+            </label>
+          </div>
+          {form.thumbnail && !thumbnail && <p className="mt-2 text-xs text-[#656d76] dark:text-[#8b949e]">Existing thumbnail will be preserved.</p>}
+          {form.screenshots.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{form.screenshots.map((image, index) => <div key={image} className="flex items-center gap-2 rounded-md border border-[#d1d9e0] px-2 py-1 text-xs dark:border-[#30363d]"><span>Screenshot {index + 1}</span><button type="button" aria-label={`Remove screenshot ${index + 1}`} onClick={() => setField("screenshots", form.screenshots.filter((_, i) => i !== index))}><X className="size-3" /></button></div>)}</div>}
+        </section>
       </div>
-      <DialogFooter>
-        <DialogClose asChild><Button type="button" variant="outline" onClick={onCancel}>Cancel</Button></DialogClose>
-        <Button type="button" onClick={submit} disabled={saving}>{saving ? "Saving..." : form.id ? "Save Project" : "Add Project"}</Button>
+      <DialogFooter className="border-t border-[#d1d9e0] bg-[#f6f8fa] px-5 py-4 dark:border-[#30363d] dark:bg-[#161b22] sm:px-7">
+        <DialogClose asChild><Button type="button" variant="outline" className="border-[#d1d9e0] dark:border-[#30363d]" onClick={onCancel}>Cancel</Button></DialogClose>
+        <Button type="button" className="bg-[#1f883d] text-white hover:bg-[#1a7f37]" onClick={submit} disabled={saving}>{saving ? "Saving..." : form.id ? "Save Project" : "Add Project"}</Button>
       </DialogFooter>
-    </>
+    </div>
   );
 }
