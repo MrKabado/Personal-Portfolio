@@ -19,6 +19,13 @@ const upload = multer({
   limits: {
     fileSize: 5 * 1024 * 1024,
   },
+  fileFilter: (_req, file, callback) => {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) {
+      callback(new Error("Only JPEG, PNG, and WEBP images are allowed"));
+      return;
+    }
+    callback(null, true);
+  },
 });
 
 const uploadToCloudinary = (buffer, folder, publicId) => {

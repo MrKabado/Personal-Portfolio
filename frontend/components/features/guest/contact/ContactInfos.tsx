@@ -54,16 +54,16 @@ export default function ContactInfos() {
         ) => (
           <div
             key={i}
-            className="bg-[#222223] p-6 rounded-lg flex flex-col gap-3"
+            className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-[#30363d] dark:bg-[#161b22]"
           >
-            <h3 className="flex items-center gap-3 text-gray-200 font-medium text-lg">
-              <Icon className="w-9 h-9 inline-block bg-[#343434] p-2 rounded-md" />
+            <h3 className="flex items-center gap-3 text-lg font-medium text-gray-900 dark:text-gray-100">
+              <Icon className="inline-block h-9 w-9 rounded-md bg-green-50 p-2 text-green-700 dark:bg-green-950/50 dark:text-green-400" />
               {heading}
             </h3>
 
-            <p className="text-gray-300 text-[16px]">{subheading}</p>
+            <p className="text-[16px] text-gray-700 dark:text-gray-300">{subheading}</p>
 
-            <p className="flex items-center gap-2 text-gray-400 text-sm">
+            <p className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
               <Icon2 className="w-4 inline-block" />
               {description}
             </p>
@@ -71,9 +71,9 @@ export default function ContactInfos() {
         ),
       )}
 
-      <div className="bg-[#222223] p-6 rounded-lg flex flex-col gap-3">
-        <h1 className="flex items-center gap-3 text-gray-200 font-medium text-lg">
-          <MessageSquare className="w-9 h-9 inline-block bg-[#343434] p-2 rounded-md" />
+      <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-[#30363d] dark:bg-[#161b22]">
+        <h1 className="flex items-center gap-3 text-lg font-medium text-gray-900 dark:text-gray-100">
+          <MessageSquare className="inline-block h-9 w-9 rounded-md bg-green-50 p-2 text-green-700 dark:bg-green-950/50 dark:text-green-400" />
           Connect with me
         </h1>
 
@@ -81,10 +81,10 @@ export default function ContactInfos() {
           {SocialMedia.map(({ icon: Icon, link }, i) => (
             <div
               key={i}
-              className="group border border-gray-600 bg-transparent py-4 flex items-center justify-center rounded-lg hover:bg-[#333333] transition-all duration-100 cursor-pointer"
+              className="group flex cursor-pointer items-center justify-center rounded-lg border border-gray-200 bg-gray-50 py-4 transition-colors duration-150 hover:bg-gray-100 dark:border-[#30363d] dark:bg-[#0d1117] dark:hover:bg-[#21262d]"
               onClick={() => window.open(link)}
             >
-              <Icon className="w-7 h-7 text-gray-300 opacity-90 transition-all duration-200 group-hover:bg-[#464646] p-1 rounded-md" />
+              <Icon className="h-7 w-7 rounded-md p-1 text-gray-600 opacity-90 transition-all duration-200 group-hover:text-green-700 dark:text-gray-300 dark:group-hover:text-green-400" />
             </div>
           ))}
         </div>

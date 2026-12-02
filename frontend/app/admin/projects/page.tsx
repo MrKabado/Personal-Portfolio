@@ -1,118 +1,103 @@
 "use client";
 
-import { Plus } from "lucide-react";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import InserProjectModal from "@/components/common/InsertProjectModal";
-import { useState, useEffect } from "react";
-import api from "@/lib/api";
-import { toast } from "sonner";
-import ProjectHolder from "@/components/common/ProjectHolder";
+import { useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Plus, FolderKanban } from "lucide-react";
+import { toast } from "sonner";
+import api from "@/lib/api";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { DataContext } from "@/context/DataContext";
 import AdminContainer from "@/components/common/AdminContainer";
-
-type ProjectData = {
-  id: number;
-  title: string;
-  description: string;
-  web_link: string; // web link
-  techstacks: string[];
-  image?: string; // URL from backend
-  cover_image?: File;
-};
+import ProjectHolder from "@/components/common/ProjectHolder";
+import InserProjectModal, { type ProjectFormData } from "@/components/common/InsertProjectModal";
+import type { PublicProject } from "@/components/common/ProjectCard";
 
 export default function ProjectsPage() {
-  const [projects, setProjects] = useState<ProjectData[]>([]);
-  const [submitted, setSubmitted] = useState(false);
+  const [editProject, setEditProject] = useState<ProjectFormData | undefined>();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const context = useContext(DataContext);
+  const router = useRouter();
 
-  // Handle adding a new project locally
-  const handleSubmitProject = (newProject: ProjectData) => {
-    setProjects((prev) => [...prev, newProject]);
-  };
-
-    const router = useRouter();
-  
-    useEffect(() => {
-      const verifyAdmin = async () => {
-        try {
-          const response = await api.get('/api/verify-admin');
-          if (response.data.authorized !== true) {
-            toast.error(response.data.message);
-            router.push('/admin');
-          }
-  
-        } catch (error:any) {
-          toast.error(error.response?.data?.message || "Unauthorized");
-          console.log(error);
-          router.push('/admin');
+  useEffect(() => {
+    const verifyAdmin = async () => {
+      try {
+        const response = await api.get("/api/verify-admin");
+        if (response.data.authorized !== true) {
+          toast.error(response.data.message);
+          router.push("/admin");
         }
+      } catch {
+        toast.error("Unauthorized");
+        router.push("/admin");
       }
-  
-      verifyAdmin();
-    }, []);
+    };
+    verifyAdmin();
+  }, [router]);
 
   return (
     <AdminContainer className="flex flex-col">
-      {/* Add Project Dialog */}
-      <Dialog>
-        <DialogTrigger className=" bg-black text-gray-200 py-1 px-3 rounded-md flex justify-center items-center w-fit cursor-pointer gap-2 hover:opacity-80 transition-all duration-150">
-          Add new project
-          <Plus className="w-4 h-4" />
-        </DialogTrigger>
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <div className="mb-7 flex flex-col gap-4 border-b border-[#d1d9e0] pb-6 dark:border-[#30363d] sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2"><FolderKanban className="size-5 text-[#656d76] dark:text-[#8b949e]" /><h1 className="text-2xl font-semibold tracking-tight">Projects</h1></div>
+            <p className="mt-1 text-sm text-[#656d76] dark:text-[#8b949e]">Create, edit, and publish projects in your portfolio.</p>
+            <p className="mt-2 text-xs text-[#656d76] dark:text-[#8b949e]">{context?.projects.length || 0} projects</p>
+          </div>
+          <DialogTrigger onClick={() => setEditProject(undefined)} className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-[#1f883d] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#1a7f37] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a7f37] focus-visible:ring-offset-2">
+            <Plus className="size-4" />New project
+          </DialogTrigger>
+        </div>
 
-        <DialogContent className="max-w-md h-120 w-full">
+        <DialogContent className="max-h-[95vh] w-[calc(100%-2rem)] max-w-3xl">
           <InserProjectModal
-            submitted={submitted}
-            onSave={async (project) => {
-              if (
-                !project.title.trim() ||
-                !project.description.trim() ||
-                !project.link.trim() ||
-                project.techStack.length === 0
-              ) {
-                toast.error("Please fill in all required fields.");
-                return;
-              }
-
-              setSubmitted(true);
-
-              const formData = new FormData();
-              formData.append("proj_title", project.title);
-              formData.append("proj_description", project.description);
-              formData.append("proj_link", project.link);
-
-              if (project.cover_image) {
-                formData.append("proj_cover_image", project.cover_image);
-              }
-
-              project.techStack.forEach((tech) =>
-                formData.append("proj_tech_stack", tech)
-              );
-
-              try {
-                const response = await api.post("/api/admin/projects", formData);
-                console.log("Uploaded: ", response.data);
-
-                toast.success("Successfully added new project!");
-                handleSubmitProject(response.data.data);
-                setSubmitted(false);
-
-                setTimeout(() => {
-                  window.location.reload();
-                }, 2000);
-              } catch (error) {
-                console.error("Upload failed:", error);
-                toast.error("Failed to add project.");
-                setSubmitted(false);
-              }
+            project={editProject}
+            onSaved={() => {
+              setDialogOpen(false);
+              setEditProject(undefined);
+              void context?.refreshData();
             }}
+            onCancel={() => setDialogOpen(false)}
           />
         </DialogContent>
       </Dialog>
 
-      <ProjectHolder 
+      <ProjectHolder
         limit={false}
         isAdmin={true}
         isHome={false}
+        onEdit={(project: PublicProject) => {
+          setEditProject({
+            id: project.id,
+            name: project.name || project.title || "",
+            subtitle: project.subtitle || "",
+            short_description: project.short_description || project.description || "",
+            overview: project.overview || "",
+            features: project.features || [],
+            tech_stack: project.techstacks || [],
+            project_type: project.project_type || "Personal Project",
+            deployment: project.deployment || "Unavailable",
+            live_url: project.live_url || project.web_link || "",
+            year: project.year ? String(project.year) : "",
+            status: project.status || "Completed",
+            is_responsive: Boolean(project.is_responsive),
+            is_published: project.is_published !== false,
+            links: project.links || [],
+            thumbnail: project.image,
+            screenshots: project.screenshots || [],
+          });
+          setDialogOpen(true);
+        }}
+        onDelete={async (project: PublicProject) => {
+          try {
+            await api.delete(`/api/admin/projects/${project.id}`);
+            toast.success("Project deleted successfully.");
+            await context?.refreshData();
+            return true;
+          } catch {
+            toast.error("Failed to delete project.");
+            return false;
+          }
+        }}
       />
     </AdminContainer>
   );

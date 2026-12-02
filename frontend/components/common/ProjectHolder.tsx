@@ -1,36 +1,28 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import ProjectCard from "./ProjectCard";
-import api from "../../lib/api";
 import Link from "next/link";
 import { ArrowRight, Search, FolderKanban } from "lucide-react";
 import { useContext } from "react";
 import { DataContext } from "@/context/DataContext";
 import SkeletonLoadingHolder from "@/components/common/ProjectSkeletonLoading";
-
-type ProjectData = {
-  id: number;
-  title: string;
-  description: string;
-  web_link: string;
-  techstacks: string[];
-  image?: string;
-  cover_image?: File;
-};
+import type { PublicProject } from "./ProjectCard";
 
 type Props = {
   limit: boolean;
   isAdmin: boolean;
   isHome: boolean;
+  onEdit?: (project: PublicProject) => void;
+  onDelete?: (project: PublicProject) => Promise<boolean>;
 };
 
-export default function ProjectHolder({ limit, isAdmin, isHome }: Props) {
+export default function ProjectHolder({ limit, isAdmin, isHome, onEdit, onDelete }: Props) {
+  const [searchProject, setSearchProject] = useState<string>("");
   const context = useContext(DataContext);
   if (!context) return null;
 
   const { projects } = context;
-  const [searchProject, setSearchProject] = useState<string>("");
 
   const filteredProjects = projects.filter((project) => {
     const matchesSearch =
@@ -40,33 +32,38 @@ export default function ProjectHolder({ limit, isAdmin, isHome }: Props) {
     return matchesSearch;
   });
 
-  let loading = "Oops, It looks like you haven't added any projects yet.";
-  if (isAdmin === false) {
-    loading =
-      "It looks like Jerson Jay Bonghanoy hasn’t added any projects yet. Please check back later to see his amazing work!";
-  }
-
   return (
     <div className="mt-10">
       {isHome && (
-        <div className="mt-16 md:mt-32 lg:mt-40 mb-10">
-          <div className="flex flex-col items-left gap-3">
-            <h1 className="text-left font-bold text-2xl sm:text-3xl md:text-4xl leading-tight dark:text-gray-100 flex items-center gap-2">
-              Recent Projects I’ve Built
-              <FolderKanban size={40} />
-            </h1>
-
-            <p className="text-sm sm:text-base text-gray-700 max-w-xl dark:text-gray-300">
-              I’ve worked on diverse web projects, combining creativity and
-              functionality. Take a look at some of my standout work.
-            </p>
+        <div className="mb-10 mt-16 md:mt-32 lg:mt-40">
+          <div className="flex items-start gap-4 sm:gap-5">
+            <div className="min-w-0 flex-1">
+              <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-green-700 dark:text-green-400">
+                Selected work
+              </p>
+              <h2 className="text-left text-2xl font-bold leading-tight tracking-tight text-gray-900 dark:text-gray-100 sm:text-3xl md:text-4xl">
+                Recent Projects I’ve Built
+              </h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-gray-600 dark:text-gray-300 sm:text-base">
+                A selection of projects where I bring ideas to life through thoughtful design and practical development.
+              </p>
+            </div>
           </div>
         </div>
       )}
 
-      {/* IF LOADING */}
-      {projects.length == 0 ? (
+      {context.loading && projects.length === 0 ? (
         <SkeletonLoadingHolder />
+      ) : projects.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-[#d1d9e0] bg-white px-6 py-14 text-center dark:border-[#30363d] dark:bg-[#161b22]">
+          <FolderKanban className="mx-auto size-9 text-[#8c959f] dark:text-[#6e7681]" />
+          <h2 className="mt-4 text-base font-semibold dark:text-[#e6edf3]">
+            {isAdmin ? "No projects yet" : "No projects to show"}
+          </h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-[#656d76] dark:text-[#8b949e]">
+            {isAdmin ? "Add a project to start building your public portfolio." : "Check back soon for portfolio updates."}
+          </p>
+        </div>
       ) : (
         <>
           <h1
@@ -84,8 +81,7 @@ export default function ProjectHolder({ limit, isAdmin, isHome }: Props) {
                 <input
                   type="text"
                   placeholder="Search projects..."
-                  className="w-full pl-10 pr-4 py-2 border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-800 focus:border-transparent 
-                transition-all duration-200 bg-gray-50 focus:bg-white dark:bg-[#333333] dark:border-gray-600"
+                  className="h-9 w-full rounded-md border border-[#d1d9e0] bg-white pl-10 pr-4 text-sm outline-none transition focus:border-[#0969da] focus:ring-2 focus:ring-[#0969da]/20 dark:border-[#30363d] dark:bg-[#0d1117] dark:focus:border-[#1f6feb]"
                   value={searchProject}
                   onChange={(e) => setSearchProject(e.target.value)}
                 />
@@ -98,18 +94,22 @@ export default function ProjectHolder({ limit, isAdmin, isHome }: Props) {
               (project) => (
                 <div key={project.id} className="h-full flex">
                   <ProjectCard
-                    ImageSrc={project.image || "/placeholder.png"}
-                    ImageAlt={`${project.title} cover image`}
-                    ProjectTitle={project.title}
-                    ProjectDescription={project.description}
-                    ProjectStack={project.techstacks || []}
-                    ProjectLink={project.web_link}
+                    project={project}
                     isAdmin={isAdmin}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
                   />
                 </div>
               ),
             )}
           </div>
+
+          {filteredProjects.length === 0 && (
+            <div className="rounded-lg border border-dashed border-[#d1d9e0] px-6 py-10 text-center dark:border-[#30363d]">
+              <p className="text-sm font-medium dark:text-[#e6edf3]">No projects match “{searchProject}”</p>
+              <button type="button" onClick={() => setSearchProject("")} className="mt-2 text-sm text-[#0969da] hover:underline dark:text-[#58a6ff]">Clear search</button>
+            </div>
+          )}
 
           <Link
             href={"/projects"}

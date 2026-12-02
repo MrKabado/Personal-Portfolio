@@ -5,10 +5,8 @@ type Props = {
 
 export default function AdminContainer({ children, className }: Props) {
   return (
-    <>
-      <main className={`px-4 sm:px-6 md:px-9.5 py-4 sm:py-6 md:py-9.5 ${className}`}>
-        {children}
-      </main>
-    </>
+    <div className={`mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 xl:px-10 ${className || ""}`}>
+      {children}
+    </div>
   );
 }

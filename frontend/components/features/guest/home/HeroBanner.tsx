@@ -1,5 +1,4 @@
 "use client";
-import { Button } from "@/components/ui/button";
 import { Linkedin, Facebook, Github, Phone } from "lucide-react";
 import Profile from "@/assets/profile.jpg";
 import Image from "next/image";
@@ -19,9 +18,13 @@ export default function HeroBanner() {
     <div className="flex flex-col-reverse md:flex-row items-center justify-between gap-10">
       <div className="w-full md:w-1/2 flex flex-col gap-5 text-center md:text-left">
         <div className="flex flex-col gap-2">
-          <h1 className="font-semibold text-base md:text-lg text-green-700">
+          <p className="flex items-center justify-center gap-2 text-sm font-semibold tracking-wide text-green-700 md:justify-start md:text-base dark:text-green-400">
+            <span className="relative flex size-2.5" aria-hidden="true">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-500 opacity-70 motion-reduce:animate-none" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-green-500 shadow-[0_0_10px_2px_rgba(34,197,94,0.45)]" />
+            </span>
             Reach Out
-          </h1>
+          </p>
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight
           dark:text-gray-200">

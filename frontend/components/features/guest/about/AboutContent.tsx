@@ -67,7 +67,7 @@ const Achievements: string[] = [
 
 export default function AboutContent() {
   return (
-    <div className="w-full lg:w-[75%] border border-transparent shadow-[0_0_1px_gray] p-4 sm:p-5 rounded-md">
+    <div className="w-full rounded-md border border-gray-200 bg-white p-4 shadow-sm dark:border-[#30363d] dark:bg-[#161b22] sm:w-full sm:p-5 lg:w-[75%]">
       <div className="flex items-center mb-5 gap-1 dark:text-gray-300">
         <BriefcaseBusiness className="w-6 sm:w-8" />
         <h1 className="text-lg sm:text-xl font-semibold">About</h1>
@@ -155,8 +155,7 @@ export default function AboutContent() {
 
       <a
         download
-        className="bg-black hover:bg-[#333333] p-2 px-3 rounded-md text-gray-100 cursor-pointer mt-2 w-full sm:w-auto dark:bg-[#333333] dark:border-gray-600 dark:text-gray-300 
-            dark:hover:bg-[#444444]"
+        className="mt-2 w-full cursor-pointer rounded-md bg-gray-900 px-3 py-2 text-gray-100 hover:bg-gray-800 dark:border dark:border-green-800 dark:bg-green-950/40 dark:text-green-300 dark:hover:bg-green-950/70 sm:w-auto"
         href="/Jerson_Jay_CV.pdf"
       >
         Download Resume
