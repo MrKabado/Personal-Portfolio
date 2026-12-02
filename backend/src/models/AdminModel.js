@@ -1,36 +1,239 @@
 import { pool } from "../config/db.js";
 
-const defaultTechStacks = [
-  "Next.js",
-  "Express",
-  "TailwindCSS",
-  "ShadCN",
-  "MongoDB",
-  "Neon",
-  "React.js",
-  "HTML",
-  "CSS",
-  "Javascript",
-  "Typescript",
+export const techStackCategories = [
+  "Frontend",
+  "Backend",
+  "Database",
+  "UI Frameworks and Styling",
+  "Authentication and Security",
+  "APIs and Integrations",
+  "Development Tools",
+  "Deployment and Hosting",
+  "Other",
 ];
 
-const ensureTechStacksTable = async () => {
+const defaultTechStacks = [
+  { name: "Next.js", category: "Frontend", label: "React Framework" },
+  { name: "Express", category: "Backend", label: "Web Framework" },
+  { name: "Tailwind CSS", category: "UI Frameworks and Styling", label: "CSS Framework" },
+  { name: "shadcn/ui", category: "UI Frameworks and Styling", label: "Component Library" },
+  { name: "MongoDB", category: "Database", label: "Document Database" },
+  { name: "Neon", category: "Database", label: "Serverless PostgreSQL" },
+  { name: "React", category: "Frontend", label: "UI Library" },
+  { name: "HTML", category: "Frontend", label: "Markup Language" },
+  { name: "CSS", category: "UI Frameworks and Styling", label: "Stylesheet Language" },
+  { name: "JavaScript", category: "Frontend", label: "Programming Language" },
+  { name: "TypeScript", category: "Frontend", label: "Typed Programming Language" },
+  { name: "Vue.js 3", category: "Frontend", label: "Progressive JavaScript Framework" },
+  { name: "Quasar Framework", category: "Frontend", label: "Vue.js Framework" },
+  { name: "Vite", category: "Development Tools", label: "Frontend Build Tool" },
+  { name: "PHP", category: "Backend", label: "Server-side Programming Language" },
+  { name: "Laravel", category: "Backend", label: "PHP Framework" },
+  { name: "REST API", category: "APIs and Integrations", label: "HTTP API Architecture" },
+  { name: "MySQL", category: "Database", label: "Relational Database" },
+  { name: "MariaDB", category: "Database", label: "Relational Database" },
+  { name: "TiDB Cloud", category: "Database", label: "Cloud Database Service" },
+  { name: "Quasar UI", category: "UI Frameworks and Styling", label: "UI Component Library" },
+  { name: "Laravel Sanctum", category: "Authentication and Security", label: "Laravel Authentication Package" },
+  { name: "Bearer Token Authentication", category: "Authentication and Security", label: "Token-Based Authentication Method" },
+  { name: "Docker", category: "Development Tools", label: "Containerization" },
+  { name: "Docker Compose", category: "Development Tools", label: "Container Orchestration" },
+  { name: "Node.js", category: "Development Tools", label: "JavaScript Runtime" },
+  { name: "npm", category: "Development Tools", label: "Package Manager" },
+  { name: "Git", category: "Development Tools", label: "Version Control" },
+  { name: "GitHub", category: "Development Tools", label: "Code Hosting and Collaboration" },
+  { name: "Postman", category: "Development Tools", label: "API Testing Tool" },
+  { name: "ESLint", category: "Development Tools", label: "JavaScript Linter" },
+  { name: "Prettier", category: "Development Tools", label: "Code Formatter" },
+  { name: "VS Code", category: "Development Tools", label: "Code Editor" },
+  { name: "Render", category: "Deployment and Hosting", label: "Cloud Application Hosting Platform" },
+  { name: "Vercel", category: "Deployment and Hosting", label: "Frontend Hosting Platform" },
+  { name: "Leaflet", category: "APIs and Integrations", label: "Interactive Mapping Library" },
+  { name: "Capacitor", category: "APIs and Integrations", label: "Cross-Platform Native Runtime" },
+  { name: "Quasar Icons / Material Icons", category: "UI Frameworks and Styling", label: "Icon Libraries" },
+];
+
+const legacyTechNameAliases = [
+  { alias: "React.js", canonical: "React" },
+  { alias: "TailwindCSS", canonical: "Tailwind CSS" },
+  { alias: "ShadCN", canonical: "shadcn/ui" },
+  { alias: "Javascript", canonical: "JavaScript" },
+  { alias: "Typescript", canonical: "TypeScript" },
+];
+
+const projectSpecificLabelReplacements = [
+  { name: "TiDB Cloud", oldLabel: "Cloud Database Service (explored)", label: "Cloud Database Service" },
+  { name: "Laravel Sanctum", oldLabel: "CareerConnect authentication (planned)", label: "Laravel Authentication Package" },
+  { name: "Bearer Token Authentication", oldLabel: "CareerConnect authentication (planned)", label: "Token-Based Authentication Method" },
+  { name: "Render", oldLabel: "Backend Hosting (TaskTracker)", label: "Cloud Application Hosting Platform" },
+  { name: "Vercel", oldLabel: "Hosting Platform (not confirmed for these projects)", label: "Frontend Hosting Platform" },
+  { name: "Leaflet", oldLabel: "Interactive Maps (CareerConnect)", label: "Interactive Mapping Library" },
+  { name: "Capacitor", oldLabel: "Native App Bridge (explored for TaskTracker)", label: "Cross-Platform Native Runtime" },
+];
+
+let techStacksInitialization;
+
+const initializeTechStacksTable = async () => {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS tech_stacks (
       id SERIAL PRIMARY KEY,
-      name TEXT NOT NULL
+      name TEXT NOT NULL,
+      category TEXT,
+      label TEXT
     );
+  `);
+  await pool.query(`
+    ALTER TABLE tech_stacks ADD COLUMN IF NOT EXISTS category TEXT;
+    ALTER TABLE tech_stacks ADD COLUMN IF NOT EXISTS label TEXT;
   `);
   await pool.query(`
     CREATE UNIQUE INDEX IF NOT EXISTS tech_stacks_name_lower_unique
     ON tech_stacks (LOWER(name));
   `);
-  await pool.query(
-    `INSERT INTO tech_stacks (name)
-     SELECT UNNEST($1::TEXT[])
-     ON CONFLICT DO NOTHING;`,
-    [defaultTechStacks],
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    for (const { alias, canonical } of legacyTechNameAliases) {
+      const aliasResult = await client.query(
+        "SELECT id, category, label FROM tech_stacks WHERE LOWER(name) = LOWER($1) LIMIT 1",
+        [alias],
+      );
+      if (aliasResult.rows[0]) {
+        const canonicalResult = await client.query(
+          "SELECT id FROM tech_stacks WHERE LOWER(name) = LOWER($1) LIMIT 1",
+          [canonical],
+        );
+        if (canonicalResult.rows[0]) {
+          await client.query(
+            `UPDATE tech_stacks
+             SET category = COALESCE(category, $1), label = COALESCE(label, $2)
+             WHERE id = $3`,
+            [aliasResult.rows[0].category, aliasResult.rows[0].label, canonicalResult.rows[0].id],
+          );
+          await client.query("DELETE FROM tech_stacks WHERE id = $1", [aliasResult.rows[0].id]);
+        } else {
+          await client.query(
+            "UPDATE tech_stacks SET name = $1 WHERE id = $2",
+            [canonical, aliasResult.rows[0].id],
+          );
+        }
+      }
+      await replaceTechStackReferences(client, alias, canonical);
+    }
+
+    await client.query(
+      `INSERT INTO tech_stacks (name, category, label)
+       SELECT name, category, label
+       FROM UNNEST($1::TEXT[], $2::TEXT[], $3::TEXT[]) AS defaults(name, category, label)
+       ON CONFLICT DO NOTHING;`,
+      [
+        defaultTechStacks.map((tech) => tech.name),
+        defaultTechStacks.map((tech) => tech.category),
+        defaultTechStacks.map((tech) => tech.label),
+      ],
+    );
+    await client.query(
+      `UPDATE tech_stacks AS existing
+       SET category = COALESCE(existing.category, defaults.category),
+           label = COALESCE(existing.label, defaults.label)
+       FROM UNNEST($1::TEXT[], $2::TEXT[], $3::TEXT[]) AS defaults(name, category, label)
+       WHERE LOWER(existing.name) = LOWER(defaults.name)
+         AND (existing.category IS NULL OR existing.label IS NULL);`,
+      [
+        defaultTechStacks.map((tech) => tech.name),
+        defaultTechStacks.map((tech) => tech.category),
+        defaultTechStacks.map((tech) => tech.label),
+      ],
+    );
+    for (const { name, oldLabel, label } of projectSpecificLabelReplacements) {
+      await client.query(
+        `UPDATE tech_stacks
+         SET label = $1
+         WHERE LOWER(name) = LOWER($2) AND label = $3`,
+        [label, name, oldLabel],
+      );
+    }
+
+    const projects = await client.query(
+      "SELECT techstacks FROM projects WHERE techstacks IS NOT NULL",
+    );
+    const legacyNames = [...new Set(projects.rows.flatMap(({ techstacks }) =>
+      parseJsonArray(techstacks)
+        .map((technology) => typeof technology === "string" ? technology : technology?.name)
+        .filter((name) => typeof name === "string" && name.trim()),
+    ))];
+    if (legacyNames.length) {
+      await client.query(
+        `INSERT INTO tech_stacks (name)
+         SELECT UNNEST($1::TEXT[])
+         ON CONFLICT DO NOTHING;`,
+        [legacyNames],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+const ensureTechStacksTable = () => {
+  if (!techStacksInitialization) {
+    techStacksInitialization = initializeTechStacksTable().catch((error) => {
+      techStacksInitialization = undefined;
+      throw error;
+    });
+  }
+  return techStacksInitialization;
+};
+
+const parseJsonArray = (value) => {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const replaceTechStackReferences = async (client, oldName, newName) => {
+  const projects = await client.query(
+    "SELECT id, techstacks FROM projects WHERE techstacks IS NOT NULL",
   );
+  for (const project of projects.rows) {
+    let technologies;
+    try {
+      technologies = Array.isArray(project.techstacks)
+        ? project.techstacks
+        : JSON.parse(project.techstacks);
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(technologies)) continue;
+
+    let changed = false;
+    const updatedTechnologies = technologies.map((technology) => {
+      if (typeof technology === "string" && technology.toLowerCase() === oldName.toLowerCase()) {
+        changed = true;
+        return newName;
+      }
+      if (technology && typeof technology === "object" && technology.name?.toLowerCase() === oldName.toLowerCase()) {
+        changed = true;
+        return { ...technology, name: newName };
+      }
+      return technology;
+    });
+    if (changed) {
+      await client.query(
+        "UPDATE projects SET techstacks = $1 WHERE id = $2",
+        [JSON.stringify(updatedTechnologies), project.id],
+      );
+    }
+  }
 };
 
 export const ensureProjectSchema = async () => {
@@ -93,24 +296,59 @@ export const ensureProjectSchema = async () => {
 export const getAllTechStacks = async () => {
   await ensureTechStacksTable();
   const result = await pool.query(
-    "SELECT name FROM tech_stacks ORDER BY LOWER(name), name;",
+    "SELECT id, name, category, label FROM tech_stacks ORDER BY LOWER(name), name;",
   );
-  return result.rows.map((row) => row.name);
+  return result.rows;
 };
 
-export const addTechStack = async (name) => {
+export const addTechStack = async ({ name, category, label }) => {
   await ensureTechStacksTable();
-  await pool.query(
-    `INSERT INTO tech_stacks (name)
-     VALUES ($1)
-     ON CONFLICT DO NOTHING;`,
-    [name],
-  );
   const result = await pool.query(
-    "SELECT name FROM tech_stacks WHERE LOWER(name) = LOWER($1) LIMIT 1;",
-    [name],
+    `INSERT INTO tech_stacks (name, category, label)
+     VALUES ($1, $2, $3)
+     ON CONFLICT ((LOWER(name)))
+     DO UPDATE SET category = EXCLUDED.category, label = EXCLUDED.label
+     RETURNING id, name, category, label;`,
+    [name, category, label],
   );
-  return result.rows[0].name;
+  return result.rows[0];
+};
+
+export const updateTechStackById = async (id, { name, category, label }) => {
+  await ensureTechStacksTable();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const existingResult = await client.query(
+      "SELECT id, name FROM tech_stacks WHERE id = $1",
+      [id],
+    );
+    const existing = existingResult.rows[0];
+    if (!existing) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    const result = await client.query(
+      `UPDATE tech_stacks
+       SET name = $1, category = $2, label = $3
+       WHERE id = $4
+       RETURNING id, name, category, label;`,
+      [name, category, label, id],
+    );
+
+    if (existing.name.toLowerCase() !== name.toLowerCase()) {
+      await replaceTechStackReferences(client, existing.name, name);
+    }
+
+    await client.query("COMMIT");
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 export const getAllRecentTask = async () => {
@@ -143,15 +381,29 @@ export const addNewActivityLog = async ({action_type, description, target_table}
   return result.rows[0];
 }
 
-const parseJsonArray = (value) => {
-  if (!value) return [];
-  if (Array.isArray(value)) return value;
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+const getTechStackDetails = async (value) => {
+  await ensureTechStacksTable();
+  const names = parseJsonArray(value)
+    .map((tech) => (typeof tech === "string" ? tech : tech?.name))
+    .filter((name) => typeof name === "string" && name.trim());
+  if (!names.length) return [];
+
+  const result = await pool.query(
+    `SELECT LOWER(name) AS normalized_name, name, category, label
+     FROM tech_stacks
+     WHERE LOWER(name) = ANY($1::TEXT[]);`,
+    [names.map((name) => name.toLowerCase())],
+  );
+  const records = new Map(result.rows.map((tech) => [tech.normalized_name, tech]));
+
+  return names.map((name) => {
+    const record = records.get(name.toLowerCase());
+    return {
+      name: record?.name || name,
+      category: record?.category || null,
+      label: record?.label || null,
+    };
+  });
 };
 
 export const addNewProject = async ({
@@ -232,7 +484,7 @@ export const getProjectById = async (id, includeUnpublished = false) => {
     description: project.short_description || project.description,
     short_description: project.short_description || project.description,
     web_link: project.live_url || project.web_link,
-    techstacks: parseJsonArray(project.techstacks),
+    techstacks: await getTechStackDetails(project.techstacks),
     features: features.rows,
     links: links.rows,
     screenshots: images.rows.filter((image) => image.image_type === "screenshot").map((image) => image.image_path),

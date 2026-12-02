@@ -7,6 +7,8 @@ import {
   getAllMessages,
   getAllTechStacks,
   addTechStack,
+  updateTechStackById,
+  techStackCategories,
   getProjectById,
   updateProjectById,
   deleteProjectById,
@@ -422,19 +424,51 @@ export const getTechStacks = async (req, res) => {
 export const createTechStack = async (req, res) => {
   try {
     const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
-    if (!name) {
+    const category = typeof req.body.category === "string" ? req.body.category.trim() : "";
+    const label = typeof req.body.label === "string" ? req.body.label.trim() : "";
+    if (!name || !category || !label || !techStackCategories.includes(category)) {
       return res.status(400).json({
-        message: "Tech stack name is required",
+        message: "Technology name, valid category, and label are required",
         success: false,
       });
     }
 
-    const techStack = await addTechStack(name);
+    const techStack = await addTechStack({ name, category, label });
     return res.status(201).json({ success: true, data: techStack });
   } catch (error) {
     console.log(error);
     return res.status(500).json({
       message: "Error in adding tech stack",
+      success: false,
+    });
+  }
+};
+
+export const updateTechStack = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+    const category = typeof req.body.category === "string" ? req.body.category.trim() : "";
+    const label = typeof req.body.label === "string" ? req.body.label.trim() : "";
+    if (!Number.isInteger(id) || id < 1 || !name || !category || !label || !techStackCategories.includes(category)) {
+      return res.status(400).json({
+        message: "Technology name, valid category, and label are required",
+        success: false,
+      });
+    }
+
+    const techStack = await updateTechStackById(id, { name, category, label });
+    if (!techStack) {
+      return res.status(404).json({ message: "Technology not found", success: false });
+    }
+    return res.status(200).json({ success: true, data: techStack });
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({ message: "A technology with that name already exists", success: false });
+    }
+    console.log(error);
+    return res.status(500).json({
+      message: "Error in updating tech stack",
       success: false,
     });
   }

@@ -23,11 +23,17 @@ export type PublicProject = {
   status?: string;
   is_responsive?: boolean;
   is_published?: boolean;
-  techstacks?: string[];
+  techstacks?: (string | TechnologyStack)[];
   image?: string;
   features?: { title: string; description: string }[];
   links?: { label: string; url: string }[];
   screenshots?: string[];
+};
+
+export type TechnologyStack = {
+  name: string;
+  category?: string | null;
+  label?: string | null;
 };
 
 type Props = {
@@ -46,6 +52,18 @@ export default function ProjectCard({ project, isAdmin, onEdit, onDelete }: Prop
   const image = project.image || "/placeholder.png";
   const liveUrl = project.live_url || project.web_link;
   const isLiveDeployment = project.deployment === "Live / Deployed";
+  const technologyStacks = (project.techstacks || []).map((technology) =>
+    typeof technology === "string" ? { name: technology } : technology,
+  );
+  const technologiesByCategory = technologyStacks.reduce<Record<string, TechnologyStack[]>>(
+    (groups, technology) => {
+      const category = technology.category || "Other";
+      groups[category] ||= [];
+      groups[category].push(technology);
+      return groups;
+    },
+    {},
+  );
 
   const deploymentMessage = {
     "Source Code Only": "Source code is available where a repository link is provided.",
@@ -71,7 +89,7 @@ export default function ProjectCard({ project, isAdmin, onEdit, onDelete }: Prop
               {project.status && <span className="shrink-0 rounded-full border border-[#d1d9e0] px-2 py-0.5 text-[11px] text-[#656d76] dark:border-[#30363d] dark:text-[#8b949e]">{project.status}</span>}
             </div>
             <p className="mt-3 line-clamp-3 text-sm leading-5 text-[#656d76] dark:text-[#8b949e]">{description}</p>
-            <div className="mt-auto flex flex-wrap gap-1.5 pt-4">{(project.techstacks || []).slice(0, 5).map((stack) => <span key={stack} className="rounded-full bg-[#dafbe1] px-2.5 py-1 text-[11px] font-medium text-[#1a7f37] dark:bg-[#0f2419] dark:text-[#3fb950]">{stack}</span>)}{(project.techstacks || []).length > 5 && <span className="px-1 py-1 text-[11px] text-[#656d76] dark:text-[#8b949e]">+{project.techstacks!.length - 5}</span>}</div>
+            <div className="mt-auto flex flex-wrap gap-1.5 pt-4">{technologyStacks.slice(0, 5).map((stack) => <span key={stack.name} className="rounded-full bg-[#dafbe1] px-2.5 py-1 text-[11px] font-medium text-[#1a7f37] dark:bg-[#0f2419] dark:text-[#3fb950]">{stack.name}</span>)}{technologyStacks.length > 5 && <span className="px-1 py-1 text-[11px] text-[#656d76] dark:text-[#8b949e]">+{technologyStacks.length - 5}</span>}</div>
           </div>
         </button>
         {isAdmin && <div className="flex items-center justify-between border-t border-[#d1d9e0] px-3 py-2 dark:border-[#30363d]">
@@ -160,7 +178,28 @@ export default function ProjectCard({ project, isAdmin, onEdit, onDelete }: Prop
                 </ul>
               </section>
             )}
-            {(project.techstacks || []).length > 0 && <section className="mt-7"><h3 className="text-sm font-semibold text-[#1f2328] dark:text-[#e6edf3]">Technology Stack</h3><div className="mt-3 flex flex-wrap gap-2">{project.techstacks?.map((tech) => <span key={tech} className="rounded-full border border-[#1a7f37]/20 bg-[#dafbe1] px-3 py-1 text-xs font-medium text-[#1a7f37] dark:border-[#3fb950]/30 dark:bg-[#0f2419] dark:text-[#3fb950]">{tech}</span>)}</div></section>}
+            {technologyStacks.length > 0 && (
+              <section className="mt-7">
+                <h3 className="text-sm font-semibold text-[#1f2328] dark:text-[#e6edf3]">Technology Stack</h3>
+                <div className="mt-4 space-y-5">
+                  {Object.entries(technologiesByCategory)
+                    .sort(([categoryA], [categoryB]) => categoryA.localeCompare(categoryB))
+                    .map(([category, technologies]) => (
+                      <div key={category}>
+                        <h4 className="text-xs font-medium uppercase tracking-wide text-[#656d76] dark:text-[#8b949e]">{category}</h4>
+                        <ul className="mt-2 divide-y divide-[#d1d9e0] rounded-lg border border-[#d1d9e0] dark:divide-[#30363d] dark:border-[#30363d]">
+                          {technologies.map((technology) => (
+                            <li key={technology.name} className="flex flex-col gap-1 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                              <span className="inline-flex w-fit rounded-full border border-[#d1d9e0] bg-[#f6f8fa] px-2.5 py-1 text-xs font-medium text-[#1f2328] dark:border-[#30363d] dark:bg-[#161b22] dark:text-[#e6edf3]">{technology.name}</span>
+                              <span className="text-xs text-[#656d76] dark:text-[#8b949e]">{technology.label || "Details pending review"}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                </div>
+              </section>
+            )}
             {(project.screenshots || []).length > 0 && <section className="mt-7"><h3 className="text-sm font-semibold text-[#1f2328] dark:text-[#e6edf3]">Screenshots</h3><div className="mt-3 grid gap-3 sm:grid-cols-2">{project.screenshots?.map((image, index) => <Image key={image} src={image} alt={`${name} screenshot ${index + 1}`} width={800} height={500} className="h-auto w-full rounded-lg border border-[#d1d9e0] object-cover dark:border-[#30363d]" />)}</div></section>}
             <section className="mt-7"><h3 className="text-sm font-semibold text-[#1f2328] dark:text-[#e6edf3]">Project Details</h3><dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Project Type", project.project_type || "Other"], ["Year", project.year || "-"], ["Development Status", project.status || "-"], ["Responsive", project.is_responsive ? "Yes" : "No"]].map(([label, value]) => <div key={label} className="rounded-lg border border-[#d1d9e0] bg-white p-3 dark:border-[#30363d] dark:bg-[#161b22]"><dt className="text-xs text-[#656d76] dark:text-[#8b949e]">{label}</dt><dd className="mt-1 text-sm font-medium text-[#1f2328] dark:text-[#e6edf3]">{value}</dd></div>)}</dl></section>
             {(project.links || []).filter((link) => !/github/i.test(link.label)).length > 0 && <section className="mt-7"><h3 className="text-sm font-semibold text-[#1f2328] dark:text-[#e6edf3]">Additional Links</h3><div className="mt-3 flex flex-wrap gap-2">{project.links?.filter((link) => !/github/i.test(link.label)).map((link) => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="rounded-md border border-[#d1d9e0] px-3 py-2 text-sm font-medium text-[#1f2328] transition-colors hover:bg-[#f6f8fa] dark:border-[#30363d] dark:text-[#e6edf3] dark:hover:bg-[#161b22]">{link.label}</a>)}</div></section>}

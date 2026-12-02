@@ -48,7 +48,7 @@ export default function ProjectsPage() {
           </DialogTrigger>
         </div>
 
-        <DialogContent className="max-h-[95dvh] w-[calc(100%-2rem)] max-w-3xl gap-0 overflow-hidden border-[#d1d9e0] bg-white p-0 dark:border-[#30363d] dark:bg-[#0d1117]">
+        <DialogContent className="max-h-[95dvh] w-[calc(100vw-2rem)] min-w-0 max-w-3xl gap-0 overflow-x-hidden overflow-y-hidden border-[#d1d9e0] bg-white p-0 dark:border-[#30363d] dark:bg-[#0d1117]">
           <InserProjectModal
             project={editProject}
             onSaved={() => {
@@ -73,7 +73,7 @@ export default function ProjectsPage() {
             short_description: project.short_description || project.description || "",
             overview: project.overview || "",
             features: project.features || [],
-            tech_stack: project.techstacks || [],
+            tech_stack: (project.techstacks || []).map((technology) => typeof technology === "string" ? technology : technology.name),
             project_type: project.project_type || "Personal Project",
             deployment: project.deployment || "Unavailable",
             live_url: project.live_url || project.web_link || "",

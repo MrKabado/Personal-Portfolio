@@ -10,6 +10,12 @@ import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 
+type TechnologyOption = {
+  id: number;
+  name: string;
+  category: string | null;
+  label: string | null;
+};
 type Feature = { title: string; description: string };
 type LinkItem = { label: string; url: string };
 export type ProjectFormData = {
@@ -46,14 +52,34 @@ const emptyProject: ProjectFormData = {
   links: [], screenshots: [],
 };
 
+const technologyCategories = [
+  "Frontend",
+  "Backend",
+  "Database",
+  "UI Frameworks and Styling",
+  "Authentication and Security",
+  "APIs and Integrations",
+  "Development Tools",
+  "Deployment and Hosting",
+  "Other",
+];
+
 export default function InsertProjectModal({ project, onSaved, onCancel }: Props) {
   const [form, setForm] = useState<ProjectFormData>(project || emptyProject);
   const [thumbnail, setThumbnail] = useState<File | null>(null);
   const [screenshots, setScreenshots] = useState<File[]>([]);
-  const [techOptions, setTechOptions] = useState<string[]>([]);
+  const [techOptions, setTechOptions] = useState<TechnologyOption[]>([]);
   const [selectedTech, setSelectedTech] = useState("");
   const [newTech, setNewTech] = useState("");
+  const [newTechCategory, setNewTechCategory] = useState("");
+  const [newTechLabel, setNewTechLabel] = useState("");
   const [addingTech, setAddingTech] = useState(false);
+  const [managingTech, setManagingTech] = useState(false);
+  const [editingTechId, setEditingTechId] = useState("");
+  const [editingTechName, setEditingTechName] = useState("");
+  const [editingTechCategory, setEditingTechCategory] = useState("");
+  const [editingTechLabel, setEditingTechLabel] = useState("");
+  const [savingTech, setSavingTech] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -78,17 +104,59 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
 
   const saveNewTech = async () => {
     const name = newTech.trim();
-    if (!name) return;
+    const category = newTechCategory;
+    const label = newTechLabel.trim();
+    if (!name || !category || !label) {
+      toast.error("Technology name, category, and label are required.");
+      return;
+    }
     try {
-      const response = await api.post("/api/admin/tech-stacks", { name });
+      const response = await api.post("/api/admin/tech-stacks", { name, category, label });
       const saved = response.data.data;
-      setTechOptions((current) => current.some((item) => item.toLowerCase() === saved.toLowerCase()) ? current : [...current, saved].sort());
-      addTech(saved);
+      setTechOptions((current) => [...current.filter((item) => item.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)));
+      addTech(saved.name);
       setNewTech("");
+      setNewTechCategory("");
+      setNewTechLabel("");
       setAddingTech(false);
-      toast.success(`Added ${saved} to technology options.`);
+      toast.success(`Saved ${saved.name} to technology options.`);
     } catch (error: unknown) {
       toast.error(isAxiosError<{ message?: string }>(error) ? error.response?.data?.message || "Failed to add technology." : "Failed to add technology.");
+    }
+  };
+
+  const selectTechToEdit = (id: string) => {
+    setEditingTechId(id);
+    const technology = techOptions.find((item) => String(item.id) === id);
+    setEditingTechName(technology?.name || "");
+    setEditingTechCategory(technology?.category || "");
+    setEditingTechLabel(technology?.label || "");
+  };
+
+  const saveEditedTech = async () => {
+    const id = Number(editingTechId);
+    const name = editingTechName.trim();
+    const category = editingTechCategory;
+    const label = editingTechLabel.trim();
+    if (!id || !name || !category || !label) {
+      toast.error("Technology name, category, and label are required.");
+      return;
+    }
+
+    setSavingTech(true);
+    try {
+      const response = await api.put(`/api/admin/tech-stacks/${id}`, { name, category, label });
+      const saved: TechnologyOption = response.data.data;
+      setTechOptions((current) => [...current.filter((item) => item.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)));
+      setForm((current) => ({
+        ...current,
+        tech_stack: current.tech_stack.map((item) => item.toLowerCase() === (techOptions.find((option) => option.id === id)?.name || "").toLowerCase() ? saved.name : item),
+      }));
+      toast.success(`Updated ${saved.name}.`);
+    } catch (error: unknown) {
+      toast.error(isAxiosError<{ message?: string }>(error) ? error.response?.data?.message || "Failed to update technology." : "Failed to update technology.");
+    } finally {
+      setSavingTech(false);
     }
   };
 
@@ -159,7 +227,7 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
   );
 
   return (
-    <div className="flex max-h-[92vh] min-h-0 flex-col">
+    <div className="flex h-[92dvh] max-h-[92dvh] min-h-0 w-full min-w-0 max-w-full flex-col overflow-x-hidden">
       <DialogHeader className="border-b border-[#d1d9e0] bg-[#f6f8fa] px-5 py-4 dark:border-[#30363d] dark:bg-[#161b22] sm:px-7">
         <DialogTitle className="text-xl font-semibold tracking-tight text-[#1f2328] dark:text-[#e6edf3]">{form.id ? "Edit Project" : "Add New Project"}</DialogTitle>
         <DialogDescription className="text-sm text-[#656d76] dark:text-[#8b949e]">
@@ -167,7 +235,7 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
           <span className="font-semibold text-[#cf222e] dark:text-[#f85149]"> *</span> are required.
         </DialogDescription>
       </DialogHeader>
-      <div className="min-h-0 flex-1 space-y-7 overflow-y-auto px-5 py-5 sm:px-7">
+      <div className="min-h-0 min-w-0 flex-1 space-y-7 overflow-x-hidden overflow-y-auto px-5 py-5 sm:px-7">
         <section>
           {sectionTitle("Basic Information", "Start with a clear title and a concise summary.")}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -217,15 +285,74 @@ export default function InsertProjectModal({ project, onSaved, onCancel }: Props
 
         <section>
           {sectionTitle("Technology Stack", "Choose the technologies used to build this project.")}
-          <div className="flex gap-2">
-          <select aria-label="Select technology" className={`h-9 min-w-0 flex-1 rounded-md border px-3 text-sm text-[#1f2328] dark:text-[#e6edf3] ${fieldClassName}`} value={selectedTech} onChange={(e) => addTech(e.target.value)}>
-            <option value="">Select technology</option>
-            {techOptions.map((tech) => <option key={tech} value={tech} disabled={form.tech_stack.includes(tech)}>{tech}</option>)}
-          </select>
-          <Button type="button" variant="outline" size="icon" aria-label={addingTech ? "Cancel adding technology" : "Add a new technology"} className="border-[#d1d9e0] dark:border-[#30363d]" onClick={() => setAddingTech((value) => !value)}><Plus className="size-4" /></Button>
+          <div className="flex min-w-0 flex-wrap gap-2">
+            <select aria-label="Select technology" className={`h-9 min-w-0 w-full flex-1 basis-full rounded-md border px-3 text-sm text-[#1f2328] dark:text-[#e6edf3] sm:w-auto sm:basis-auto ${fieldClassName}`} value={selectedTech} onChange={(e) => addTech(e.target.value)}>
+              <option value="">Select technology to add</option>
+              {technologyCategories.map((category) => {
+                const options = techOptions.filter((tech) => (tech.category || "Needs review") === category);
+                return options.length > 0 ? (
+                  <optgroup key={category} label={category}>
+                    {options.map((tech) => <option key={tech.id} value={tech.name} disabled={form.tech_stack.some((item) => item.toLowerCase() === tech.name.toLowerCase())}>{tech.name}{tech.label ? ` — ${tech.label}` : " — Needs review"}</option>)}
+                  </optgroup>
+                ) : null;
+              })}
+              {techOptions.some((tech) => !tech.category) && (
+                <optgroup label="Needs review">
+                  {techOptions.filter((tech) => !tech.category).map((tech) => <option key={tech.id} value={tech.name} disabled={form.tech_stack.some((item) => item.toLowerCase() === tech.name.toLowerCase())}>{tech.name} — Needs review</option>)}
+                </optgroup>
+              )}
+            </select>
+            <Button type="button" variant="outline" className="border-[#d1d9e0] dark:border-[#30363d]" onClick={() => { setAddingTech((value) => !value); setManagingTech(false); }}>
+              <Plus className="size-4" />Add technology
+            </Button>
+            <Button type="button" variant="outline" className="border-[#d1d9e0] dark:border-[#30363d]" onClick={() => { setManagingTech((value) => !value); setAddingTech(false); }}>
+              Edit technology details
+            </Button>
           </div>
-          {addingTech && <div className="mt-2 flex gap-2"><Input aria-label="New technology name" className={fieldClassName} placeholder="New technology" value={newTech} onChange={(e) => setNewTech(e.target.value)} /><Button type="button" className="bg-[#1f883d] text-white hover:bg-[#1a7f37]" onClick={saveNewTech}>Add</Button></div>}
-          <div className="mt-3 flex flex-wrap gap-2">{form.tech_stack.map((tech) => <span key={tech} className="inline-flex items-center gap-1 rounded-full border border-[#1a7f37]/20 bg-[#dafbe1] px-3 py-1 text-sm font-medium text-[#1a7f37] dark:border-[#3fb950]/30 dark:bg-[#0f2419] dark:text-[#3fb950]">{tech}<button type="button" aria-label={`Remove ${tech}`} onClick={() => setField("tech_stack", form.tech_stack.filter((item) => item !== tech))}><X className="size-3" /></button></span>)}</div>
+          {addingTech && (
+            <div className="mt-3 rounded-lg border border-[#d1d9e0] bg-[#f6f8fa] p-3 dark:border-[#30363d] dark:bg-[#161b22]">
+              <p className="mb-3 text-sm font-medium">Add a technology</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5"><Label htmlFor="new-tech-name">Technology Name{requiredMark}</Label><Input id="new-tech-name" className={fieldClassName} placeholder="e.g. Docker" value={newTech} onChange={(e) => setNewTech(e.target.value)} /></div>
+                <div className="space-y-1.5"><Label htmlFor="new-tech-category">Category{requiredMark}</Label><select id="new-tech-category" className={`h-9 w-full rounded-md border px-3 text-sm text-[#1f2328] dark:text-[#e6edf3] ${fieldClassName}`} value={newTechCategory} onChange={(e) => setNewTechCategory(e.target.value)}><option value="">Select category</option>{technologyCategories.map((category) => <option key={category} value={category}>{category}</option>)}</select></div>
+                <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="new-tech-label">Label / Purpose{requiredMark}</Label><Input id="new-tech-label" className={fieldClassName} placeholder="e.g. Containerization" value={newTechLabel} onChange={(e) => setNewTechLabel(e.target.value)} /></div>
+              </div>
+              <Button type="button" className="mt-3 bg-[#1f883d] text-white hover:bg-[#1a7f37]" onClick={saveNewTech}>Save technology</Button>
+            </div>
+          )}
+          {managingTech && (
+            <div className="mt-3 rounded-lg border border-[#d1d9e0] bg-[#f6f8fa] p-3 dark:border-[#30363d] dark:bg-[#161b22]">
+              <p className="mb-3 text-sm font-medium">Review or edit a technology</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="edit-tech-select">Technology</Label><select id="edit-tech-select" className={`h-9 w-full rounded-md border px-3 text-sm text-[#1f2328] dark:text-[#e6edf3] ${fieldClassName}`} value={editingTechId} onChange={(e) => selectTechToEdit(e.target.value)}><option value="">Select a technology</option>{techOptions.map((tech) => <option key={tech.id} value={tech.id}>{tech.name}{tech.category && tech.label ? ` — ${tech.category} / ${tech.label}` : " — Needs review"}</option>)}</select></div>
+                {editingTechId && <>
+                  <div className="space-y-1.5"><Label htmlFor="edit-tech-name">Technology Name{requiredMark}</Label><Input id="edit-tech-name" className={fieldClassName} value={editingTechName} onChange={(e) => setEditingTechName(e.target.value)} /></div>
+                  <div className="space-y-1.5"><Label htmlFor="edit-tech-category">Category{requiredMark}</Label><select id="edit-tech-category" className={`h-9 w-full rounded-md border px-3 text-sm text-[#1f2328] dark:text-[#e6edf3] ${fieldClassName}`} value={editingTechCategory} onChange={(e) => setEditingTechCategory(e.target.value)}><option value="">Select category</option>{technologyCategories.map((category) => <option key={category} value={category}>{category}</option>)}</select></div>
+                  <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="edit-tech-label">Label / Purpose{requiredMark}</Label><Input id="edit-tech-label" className={fieldClassName} value={editingTechLabel} onChange={(e) => setEditingTechLabel(e.target.value)} /></div>
+                  <Button type="button" className="w-fit bg-[#1f883d] text-white hover:bg-[#1a7f37]" disabled={savingTech} onClick={saveEditedTech}>{savingTech ? "Saving..." : "Save technology details"}</Button>
+                </>}
+              </div>
+            </div>
+          )}
+          <div className="mt-4 space-y-3">
+            {Object.entries(form.tech_stack.reduce<Record<string, string[]>>((groups, name) => {
+              const technology = techOptions.find((item) => item.name.toLowerCase() === name.toLowerCase());
+              const category = technology?.category || "Needs review";
+              groups[category] ||= [];
+              groups[category].push(name);
+              return groups;
+            }, {})).map(([category, names]) => (
+              <div key={category}>
+                <h4 className="mb-2 text-xs font-medium uppercase tracking-wide text-[#656d76] dark:text-[#8b949e]">{category}</h4>
+                <div className="flex flex-wrap gap-2">
+                  {names.map((name) => {
+                    const technology = techOptions.find((item) => item.name.toLowerCase() === name.toLowerCase());
+                    return <span key={name} className="inline-flex items-center gap-2 rounded-lg border border-[#d1d9e0] bg-white px-3 py-2 text-sm dark:border-[#30363d] dark:bg-[#0d1117]"><span><span className="font-medium">{name}</span><span className="ml-2 text-xs text-[#656d76] dark:text-[#8b949e]">{technology?.label || "Needs review"}</span></span><button type="button" aria-label={`Remove ${name}`} onClick={() => setField("tech_stack", form.tech_stack.filter((item) => item !== name))}><X className="size-3" /></button></span>;
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section>

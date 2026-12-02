@@ -8,7 +8,7 @@ interface Project {
   title: string;
   description: string;
   web_link?: string | null;
-  techstacks: string[];
+  techstacks: (string | { name: string; category?: string | null; label?: string | null })[];
   image?: string;
   cover_image?: File;
 }

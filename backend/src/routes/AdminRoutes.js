@@ -1,5 +1,5 @@
 import express from "express";
-import { loginAdmin, logoutAdmin, handleClientMessage, getAllRecentTasks, addProject, getProjects, getMessages, getTechStacks, createTechStack, getProject, updateProject, deleteProject } from "../controllers/AdminController.js";
+import { loginAdmin, logoutAdmin, handleClientMessage, getAllRecentTasks, addProject, getProjects, getMessages, getTechStacks, createTechStack, updateTechStack, getProject, updateProject, deleteProject } from "../controllers/AdminController.js";
 import { jwtAuthenticate } from "../middleware/AuthMiddleware.js";
 import { upload } from "../utils/cloudinary.js";
 
@@ -21,6 +21,7 @@ router.put('/admin/projects/:id', jwtAuthenticate, upload.fields([
 router.delete('/admin/projects/:id', jwtAuthenticate, deleteProject);
 router.get('/admin/tech-stacks', jwtAuthenticate, getTechStacks);
 router.post('/admin/tech-stacks', jwtAuthenticate, createTechStack);
+router.put('/admin/tech-stacks/:id', jwtAuthenticate, updateTechStack);
 
 router.get('/admin/recent-tasks',jwtAuthenticate, getAllRecentTasks);
 router.get('/admin/messages', jwtAuthenticate, getMessages);
